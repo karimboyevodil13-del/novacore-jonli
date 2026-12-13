@@ -155,3 +155,58 @@ test("mock backend loader produces a valid demo envelope and scenarios", async (
   assert.ok(withPos.length && withPos.every(x => freshness(x.telemetryTs, x.telemetrySource, Date.now()) === "stale"));
   await assert.rejects(mockBackendLoader({ branches, scenario: "offline" })(null));
 });
+
+/* --- ChatGPT review fixes (PR #11) --- */
+import { checkEnvelope } from "./fleet-client.mjs";
+
+test("fix 1: 401/403 purges last authorized data", async () => {
+  const c = fakeClock(), ups = [];
+  let deny = false;
+  const env = { schemaVersion: "1.0-draft", mode: "demo", vehicles: [{}], branches: [], staff: [] };
+  const client = new FleetClient({ load: async () => { if (deny) throw Object.assign(Error("x"), { status: 403 }); return env; }, onUpdate: u => ups.push(u), intervalMs: 1000, random: () => .5, ...c });
+  client.start(); await new Promise(r => setImmediate(r));
+  deny = true; await c.advance(1000);
+  const u = ups.at(-1);
+  assert.equal(u.state, "unauthorized"); assert.equal(u.envelope, null); assert.equal(u.error, "AUTH_FAILED");
+  assert.equal(client.last, null); assert.equal(c.pending().length, 0, "no further polling");
+});
+
+test("fix 2: timeout aborts the request; a late answer after stop/start is ignored", async () => {
+  const c = fakeClock(), states = [];
+  const signals = [], resolvers = [];
+  const client = new FleetClient({ load: (_, o) => { signals.push(o.signal); return new Promise(r => { resolvers.push(r); }); },
+    onUpdate: u => states.push(u.state), timeoutMs: 100, random: () => .5, ...c });
+  client.start(); await c.advance(100);
+  assert.equal(signals[0].aborted, true, "AbortController fired on timeout");
+  client.stop(); client.start();
+  assert.equal(signals.length, 2);
+  const before = states.length;
+  resolvers[0]({ mode: "demo", vehicles: [{}] }); await new Promise(r => setImmediate(r)); // first (timed-out) request answers late
+  assert.equal(states.slice(before).includes("ready"), false, "stale in-flight result did not update UI");
+  client.stop();
+});
+
+test("fix 3: yard precedence 'newer' lets a newer road signal win", () => {
+  const snaps = [snap("yandex", [v("demo-1", "job")]), snap("taxi_park_os", [v("demo-1", "rep", { observedAt: ago(600) })])];
+  assert.equal(normalizeSnapshots(snaps, { branches, now: NOW }).envelope.vehicles[0].status, "repair", "director rule: always");
+  const n = normalizeSnapshots(snaps, { branches, now: NOW, yardPrecedence: "newer" }).envelope.vehicles[0];
+  assert.equal(n.status, "line_order"); assert.equal(n.statusSource, "yandex");
+  const newerYard = [snap("yandex", [v("demo-1", "job", { observedAt: ago(900) })]), snap("taxi_park_os", [v("demo-1", "rep", { observedAt: ago(60) })])];
+  assert.equal(normalizeSnapshots(newerYard, { branches, now: NOW, yardPrecedence: "newer" }).envelope.vehicles[0].status, "repair");
+});
+
+test("fix 4: mode change purges data; ingress validation rejects bad envelopes", async () => {
+  const c = fakeClock(), ups = [];
+  let mode = "demo";
+  const client = new FleetClient({ load: async () => ({ mode, vehicles: [{}] }), onUpdate: u => ups.push(u), intervalMs: 1000, random: () => .5, ...c });
+  client.start(); await new Promise(r => setImmediate(r));
+  mode = "live"; await c.advance(1000);
+  assert.equal(ups.at(-1).state, "error"); assert.equal(ups.at(-1).error, "MODE_MIXING"); assert.equal(ups.at(-1).envelope, null);
+  client.stop();
+  const good = { schemaVersion: "1.0-draft", mode: "demo", branches: [], vehicles: [{ vehicleId: "demo-1", status: "line_free", position: null }] };
+  assert.equal(checkEnvelope(good), good);
+  assert.throws(() => checkEnvelope({ ...good, vehicles: [{ vehicleId: "real-1", status: "line_free" }] }), /synthetic/);
+  assert.throws(() => checkEnvelope({ ...good, mode: "live", vehicles: [{ vehicleId: "demo-1", status: "line_free" }] }), /mixing/);
+  assert.throws(() => checkEnvelope({ ...good, vehicles: [{ vehicleId: "demo-1", status: "job" }] }), /status/);
+  assert.throws(() => checkEnvelope({ ...good, vehicles: [{ vehicleId: "demo-1", status: "line_free", position: { lat: 99, lon: 0 }, telemetryTs: NOW }] }), /position/);
+});

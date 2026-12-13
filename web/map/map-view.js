@@ -228,7 +228,9 @@
         intervalMs: 10000, timeoutMs: 5000,
         onUpdate: u => {
           clientState = u;
-          if (u.envelope) env = u.envelope;
+          // ruxsat bekor qilinsa yoki rejim o'zgarsa klient ma'lumotni tozalaydi — ekranda ham eski holat qolmasin
+          env = u.envelope || { ...env, vehicles: [] };
+          if (!u.envelope && sel && sel.type === "car") sel = null;
           if (u.state !== "loading") $("loading").hidden = true;
           stateUI(); stats(); if (sel) renderCard();
         }
