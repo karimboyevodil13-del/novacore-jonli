@@ -19,6 +19,8 @@ function ltSS_() {
 }
 const LT = {
   ACCESS: 'LIVE_ACCESS',
+  GPS: 'LIVE_GPS',          // LIVE CONTROL loyihasidagi GpsSync.gs yozadi
+  GPS_MAX_AGE_MIN: 15,      // 15 daqiqadan eski nuqta ko'rsatilmaydi
   NAZORAT: 'JONLI NAZORAT',
   CARS: 'AVTOMOBILLAR BAZASI',
   BRANCHES: ['OLMAZOR', 'SALAR', 'SERGILI'],
@@ -89,6 +91,11 @@ function getLiveSnapshot() {
   if (!acc) throw new Error('AUTH_FAILED');
   const key = 'lt:' + (acc.branch || 'ALL');
   const cache = CacheService.getScriptCache();
+  // GPS sinxroni faqat sahifa ochiq bo'lsa ishlaydi: daqiqada bir "ko'rildi" belgisi (yozish huquqi bo'lmasa — jim o'tamiz)
+  if (!cache.get('lt:hb')) {
+    try { const g = ltSS_().getSheetByName(LT.GPS); if (g) g.getRange('B1').setValue(new Date()); } catch (e) { /* faqat ko'rish huquqi */ }
+    cache.put('lt:hb', '1', 60);
+  }
   const hit = cache.get(key);
   if (hit) return hit;
   const env = ltBuild_(acc.branch);
@@ -136,6 +143,23 @@ function ltBuild_(onlyBranch) {
     });
   });
 
+  // 3b) GPS (faqat zakazdagi mashinalar — Yandex orders/track)
+  const gps = {};
+  let gpsSynced = null, gpsStatus = '';
+  const gsh = ss.getSheetByName(LT.GPS);
+  if (gsh && gsh.getLastRow() >= 1) {
+    const gv = gsh.getDataRange().getValues();
+    const g3 = gv[0][3] ? new Date(gv[0][3]) : null; gpsSynced = g3 && !isNaN(g3) ? g3 : null;
+    gpsStatus = String(gv[0][5] || '');
+    for (let i = 2; i < gv.length; i++) {
+      const r = gv[i], t = r[6] ? new Date(r[6]) : null;
+      if (!r[0] || !t || isNaN(t) || now - t > LT.GPS_MAX_AGE_MIN * 60e3) continue;
+      const lat = Number(r[1]), lon = Number(r[2]);
+      if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) continue;
+      gps[ltCanon_(r[0])] = { lat, lon, headingDeg: r[3] === '' ? null : Number(r[3]), speedKmh: r[4] === '' ? null : Number(r[4]), accuracyM: null, ts: t, yandexStatus: String(r[5] || '') };
+    }
+  }
+
   // 4) Konvert
   const iso = d => d ? Utilities.formatDate(d, LT.TZ, "yyyy-MM-dd'T'HH:mm:ss") + '+05:00' : null;
   const vehicles = cars.map(c => {
@@ -168,14 +192,17 @@ function ltBuild_(onlyBranch) {
       vehicleId: c.id, label: c.plate, model: c.model || null, companyId: c.mchj || null,
       branchId: c.filial.toLowerCase(), shiftGroupId: null, tariff: null,
       status, statusSource: 'live_control', statusTs: iso(dataTs),
-      position: null, telemetrySource: 'live_control', telemetryTs: null, // GPS yo'q — joylashuv to'qilmaydi
+      // Joylashuv faqat Yandex GPS bo'lsa (zakazdagi mashina); aks holda null — to'qilmaydi
+      position: gps[c.canon] ? { lat: gps[c.canon].lat, lon: gps[c.canon].lon, headingDeg: gps[c.canon].headingDeg, speedKmh: gps[c.canon].speedKmh, accuracyM: null } : null,
+      telemetrySource: gps[c.canon] ? 'yandex' : 'live_control', telemetryTs: gps[c.canon] ? iso(gps[c.canon].ts) : null,
       shift, flags
     };
   });
 
   return {
     schemaVersion: '1.0-draft', mode: 'live', generatedAt: iso(now),
-    source: { name: 'live_control', dataTs: iso(dataTs), ageMin: dataTs ? Math.round((now - dataTs) / 60000) : null },
+    source: { name: 'live_control', dataTs: iso(dataTs), ageMin: dataTs ? Math.round((now - dataTs) / 60000) : null,
+      gps: { syncedAt: iso(gpsSynced), ageMin: gpsSynced ? Math.round((now - gpsSynced) / 60000) : null, points: Object.keys(gps).length, status: gpsStatus } },
     scope: onlyBranch || 'ALL',
     branches: [
       { branchId: 'salar', name: 'Salar', address: "Universitet ko'chasi, 71A", location: { lat: 41.375502, lon: 69.348696, verified: true } },

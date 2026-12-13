@@ -43,3 +43,12 @@ Funksiya faqat o'qiydi; Log'ga kalit qiymatlari emas, faqat nomlari yoziladi. Na
 ## Sinov
 
 Mahalliy sinov soxta (mock) varaqlar bilan o'tkazildi: rahbar / menejer (filial bo'yicha) / o'chirilgan / ruxsatsiz foydalanuvchi; Salar'da 11:00 guruhi 04:00 blokida yozilishi; kirill harfli raqam (`СNА`); faol bo'lmagan mashina chiqarilishi; natija PR #7 `validateFleet()` (live) dan o'tdi. Sahifa 1440px va 390px da JS xatosiz ochildi.
+
+## GPS (Yandex, faqat zakazdagi mashinalar) — Issue #4
+
+- `apps-script/live-control/GpsSync.gs` LIVE CONTROL faylining **o'z** Apps Script loyihasiga qo'shiladi (Yandex kalitlari `YANDEX_*` Script Properties'da, frontendga hech qachon chiqmaydi).
+- `ltGpsInstall` bir marta Run qilinadi → daqiqalik trigger. Trigger Yandex'ga faqat **jonli sahifa oxirgi 5 daqiqada ochilgan** va oxirgi sinxrondan **2 daqiqa** o'tgan bo'lsa murojaat qiladi. Sahifa yopiq — so'rov yo'q (UrlFetch kvotasi ~20k/kun).
+- Natija `LIVE_GPS` varag'ida (faqat shu varaqqa yoziladi). LIVE TWIN uni o'qiydi va daqiqada bir marta B1 ga "sahifa ochiq" belgisini qo'yadi.
+- Sahifa: zakazdagi mashina haqiqiy joyida; nuqta 0–5 daq yangi (oq hoshiya + yo'nalish chizig'i), 5–15 daq kulrang, 15 daqdan eski — ko'rsatilmaydi va mashina filial halqasiga qaytadi.
+- Cheklov: Yandex bo'sh turgan mashinaning joyini bermaydi; to'liq GPS uchun alohida GPS-treker kerak.
+- O'chirish: `ltGpsUninstall`.
