@@ -28,8 +28,9 @@ Haqiqiy ma'lumot (haydovchi F.I.O, davlat raqami, kassa) **faqat Google login bi
 
 1. **script.google.com → New project**, nomi: `NOVACORE LIVE TWIN`.
 2. `Code.gs` o'rniga `LiveTwin.gs` mazmunini qo'ying. **+ → HTML** fayl yarating, nomi aynan `LiveTwinPage`, unga `LiveTwinPage.html` mazmunini qo'ying.
-3. **Project Settings → Script properties → Add**: `LIVE_CONTROL_ID` = LIVE CONTROL faylining ID'si (havoladagi `/d/` va `/edit` orasidagi qism).
-4. Muharrirda `ltSetup` ni tanlab **Run** — Google ruxsat so'raydi (Sheets o'qish). `LIVE_ACCESS` varag'i yaratiladi, siz `rahbar` sifatida yoziladi. Qolganlarni qo'shing.
+3. **Project Settings → Script properties → Add**: `LIVE_CONTROL_ID` = LIVE CONTROL faylining ID'si (havoladagi `/d/` va `/edit` orasidagi qism). Yoki faqat shaxsiy loyihada `LiveTwinConfig.gs` fayli: `const LIVE_CONTROL_ID_LOCAL = '…';` (bu fayl GitHub'ga yuklanmaydi).
+   **Project Settings → "Show appsscript.json"** ni yoqib, manifestni `appsscript.json` bilan almashtiring (faqat o'qish ruxsati: `spreadsheets.readonly`, `userinfo.email`).
+4. `LIVE_ACCESS` varag'i LIVE CONTROL faylida bo'lishi kerak (bo'lmasa — `ltSetup` ni vaqtincha `spreadsheets` ruxsati bilan Run qiling). Muharrirda istalgan funksiyani (masalan `getLiveSnapshot`) bir marta Run qilib, Google ruxsatini bering.
 5. **Deploy → New deployment → Web app**: *Execute as* = **User accessing the web app**, *Who has access* = **Anyone with Google account** → Deploy. Havolani faqat ruxsatli xodimlarga yuboring.
 
 ## GPS tekshiruvi (ixtiyoriy)

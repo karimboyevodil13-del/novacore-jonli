@@ -11,8 +11,10 @@
  * Ma'lumot: faqat O'QISH. Hech qaysi varaqqa yozmaydi (LIVE_ACCESS yaratishdan tashqari — ltSetup).
  */
 function ltSS_() {
-  const id = PropertiesService.getScriptProperties().getProperty('LIVE_CONTROL_ID');
-  if (!id) throw new Error('CONFIG: Script Properties → LIVE_CONTROL_ID kiritilmagan');
+  // ID repoga yozilmaydi: Script Properties → LIVE_CONTROL_ID, yoki faqat shaxsiy loyihadagi LiveTwinConfig.gs
+  const id = PropertiesService.getScriptProperties().getProperty('LIVE_CONTROL_ID') ||
+    (typeof LIVE_CONTROL_ID_LOCAL !== 'undefined' ? LIVE_CONTROL_ID_LOCAL : '');
+  if (!id) throw new Error('CONFIG: LIVE_CONTROL_ID kiritilmagan');
   return SpreadsheetApp.openById(id);
 }
 const LT = {
