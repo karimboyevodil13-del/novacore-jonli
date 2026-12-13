@@ -75,11 +75,12 @@ export function validateFleet(fleet) {
         optionalTime(v.shift.lastOrderTs), "invalid shift metrics");
     }
     if (fleet.mode === "demo") {
-      check(v.vehicleId.startsWith("demo-") && v.label?.startsWith("DEMO-") &&
-        v.statusSource === "demo" && v.telemetrySource === "demo" &&
-        (v.shift === null || v.shift.driverDisplay === null), "demo must be synthetic");
+      check(/^demo-[a-z0-9-]+$/i.test(v.vehicleId) &&
+        typeof v.label === "string" && v.label.toLowerCase() === v.vehicleId.toLowerCase() &&
+        (v.shift === null || (v.shift.driverDisplay === null &&
+          (v.shift.driverRef === null || /^demo-[a-z0-9-]+$/i.test(v.shift.driverRef)))), "demo must be synthetic");
     } else {
-      check(v.statusSource !== "demo" && v.telemetrySource !== "demo", "live/demo mixing not allowed");
+      check(!v.vehicleId.startsWith("demo-") && v.statusSource !== "demo" && v.telemetrySource !== "demo", "live/demo mixing not allowed");
     }
   }
   const staffIds = new Set();
@@ -99,7 +100,7 @@ export function mapVehicle(vehicle, mode, now, policy) {
     telemetryTs: vehicle.telemetryTs, telemetrySource: vehicle.telemetrySource,
     source: mode, freshness,
     // Last position may be displayed as historical; never continue animating stale/offline.
-    canAnimate: mode === "demo" && freshness === "fresh" && vehicle.position !== null &&
+    canAnimate: mode === "demo" && vehicle.telemetrySource === "demo" && freshness === "fresh" && vehicle.position !== null &&
       ["line_order","line_free"].includes(vehicle.status)
   };
 }
