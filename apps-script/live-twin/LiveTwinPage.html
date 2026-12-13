@@ -94,7 +94,9 @@ const ROLE = <?!= JSON.stringify(role) ?>, BRANCH = <?!= JSON.stringify(branch) 
 const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo\u2018lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
 const KEYS = ['line_order','line_free','offline','unknown'];
 const $ = id => document.getElementById(id);
-const ESC = { 38: '&amp;', 60: '&lt;', 62: '&gt;', 34: '&quot;', 39: '&#39;' };
+// HTML entity'lar skript ichida yozilmaydi — HtmlService ularni ochib yuboradi
+const AMP = String.fromCharCode(38);
+const ESC = { 38: AMP + 'amp;', 60: AMP + 'lt;', 62: AMP + 'gt;', 34: AMP + 'quot;', 39: AMP + '#39;' };
 const esc = s => String(s == null ? '\u2014' : s).replace(/[\u0026\u003c\u003e\u0022\u0027]/g, c => ESC[c.charCodeAt(0)]);
 const fmt = n => n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
 let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null, lastOk = null, map, layer, failures = 0;
