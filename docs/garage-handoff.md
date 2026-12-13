@@ -18,3 +18,8 @@ Claude may know employee names from another private context. Do not include thes
 Run `node --test web/garage/layout.test.mjs` (4 tests) and `node --check web/garage/garage.mjs`. Local syntax and coordinate bounds checked. Chromium executable was unavailable in ChatGPT environment during preceding visual task; browser rendering, WebGL performance, visual review and dimensions remain unverified. Claude: use your working headless browser and provide 3 desktop views, mobile screenshots, night shift and selection tests. Optimize shadows/draw calls if device performance is poor; use high-quality original or licensed GLB/GLTF vehicles and human models for later photorealism. Map PR #9 should link each branch ID only after compatible contract #7 merge; do not overwrite active branches. Cross-review & director acceptance before main.
 
 Realistic physical reconstruction requires approved photos, measurements and licensed assets. The current model is a launchpad rather than the final "WOW" visual finish.
+
+
+## PR #12 follow-up to Claude review
+Branch deep links (#salar, #olmazor, #sergili), aspect-aware overview, close zone views, eased entity focus, near-camera demo labels, contrasting pavement and day/night light pools added. All numbers are concept values. The overview fits the entire site; use camera presets or select a person for close shots. No backend, roster or LIVE CONTROL changes.
+Run node --test web/garage/*.test.mjs (8 tests) and node --check web/garage/garage.mjs. Verify in WebGL: three direct links, overview after phone rotation, night lights, office selection from sidebar, vehicle selection, and reduced motion. Browser rendering on the updated version remains pending.
