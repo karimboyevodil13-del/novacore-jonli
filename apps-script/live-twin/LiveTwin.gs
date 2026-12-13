@@ -31,7 +31,7 @@ const LT = {
 
 /* ------------------------------------------------------------------ kirish ------------------------------------------------------------------ */
 
-function doGet() {
+function doGet(e) {
   const acc = ltAccess_();
   if (!acc) {
     const email = Session.getActiveUser().getEmail() || 'aniqlanmadi';
@@ -41,6 +41,17 @@ function doGet() {
       '<p>Sizning akkauntingiz: <b>' + ltEsc_(email) + '</b></p>' +
       '<p>Ruxsat olish uchun rahbariyatga murojaat qiling.</p></div>'
     ).setTitle('Ruxsat yo‘q');
+  }
+  if (acc.room && (!e || !e.parameter || e.parameter.view !== 'park')) {
+    const page = HtmlService.createTemplateFromFile('Operations');
+    page.pass = '';
+    if (acc.room.legal) {
+      page.pass = Utilities.getUuid();
+      CacheService.getUserCache().put('room:' + page.pass, acc.email, 1800);
+    }
+    page.parkUrl = ScriptApp.getService().getUrl() + '?view=park';
+    return page.evaluate().setTitle('NOVACORE • Operativ xona')
+      .addMetaTag('viewport','width=device-width, initial-scale=1');
   }
   const t = HtmlService.createTemplateFromFile('LiveTwinPage');
   t.role = acc.role;
@@ -57,12 +68,16 @@ function ltAccess_() {
   const sh = ltSS_().getSheetByName(LT.ACCESS);
   if (!sh) return null;
   const rows = sh.getDataRange().getDisplayValues().slice(1);
+  if (rows.filter(r => String(r[0]).trim().toLowerCase() === email).length !== 1) return null;
   for (const r of rows) {
     if (String(r[0]).toLowerCase().trim() !== email) continue;
-    if (/^(yo|no|0|false)/i.test(String(r[3] || 'HA').trim())) return null;
+    if (!/^(ha|yes|1|true)$/i.test(String(r[3] || '').trim())) return null;
     const role = String(r[1]).toLowerCase().trim();
     const branch = String(r[2] || '').toUpperCase().trim();
-    if (role === 'rahbar') return { email, role, branch: '' };
+    if (role === 'rahbar') {
+      const room = ltSeat_(email);
+      return room ? { email, role, branch: '', room } : null;
+    }
     if (role === 'menejer' && LT.BRANCHES.indexOf(branch) >= 0) return { email, role, branch };
     return null;
   }
@@ -237,3 +252,49 @@ function ltParseShortTs_(s, now) { // "13.12 14:31" — yil hozirgidan olinadi
 }
 function ltEsc_(s) { return String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
 
+
+// Only the private project's administrator can provision the four seats.
+function ltSeat_(email) {
+  const props = PropertiesService.getScriptProperties();
+  let seats;
+  try { seats = JSON.parse(props.getProperty('ROOM_SEATS') || '[]'); } catch (_) { return null; }
+  if (!Array.isArray(seats) || seats.length !== 4 ||
+      seats.some(s => !s || typeof s.email !== 'string' || !/^[^@\s]+@[^@\s]+$/.test(s.email) ||
+        typeof s.name !== 'string' || !s.name.trim() || s.name.length > 48)) return null;
+  const ids = seats.map(s => s.email.toLowerCase());
+  const index = ids.indexOf(email);
+  if (index < 0 || new Set(ids).size !== 4) return null;
+  const owner = String(props.getProperty('COURT_OWNER_EMAIL') || '').trim().toLowerCase();
+  return {index, names:seats.map(s => s.name.trim()), legal:owner === email};
+}
+
+function getOperations() {
+  const acc = ltAccess_();
+  if (!acc || !acc.room) throw new Error('AUTH_FAILED');
+  const snapshot = JSON.parse(getLiveSnapshot());
+  if (snapshot.scope !== 'ALL' || snapshot.mode !== 'live') throw new Error('AUTH_FAILED');
+  const rows = snapshot.vehicles.map(v => ({
+    label:v.label, branch:v.branchId,
+    shift:v.shift ? {cash:v.shift.kassaUzs, orders:v.shift.orders, mins:v.shift.idleMinutes} : null
+  }));
+  return {seat:acc.room, ts:snapshot.source.dataTs, rows};
+}
+
+// Never put this response in the shared fleet cache or the HTML template.
+function getPrivateCases(pass) {
+  const acc = ltAccess_();
+  if (!acc || !acc.room || !acc.room.legal ||
+      typeof pass !== 'string' || !/^[a-f0-9-]{36}$/i.test(pass) ||
+      CacheService.getUserCache().get('room:' + pass) !== acc.email) throw new Error('AUTH_FAILED');
+  const id = PropertiesService.getScriptProperties().getProperty('COURT_PRIVATE_ID');
+  if (!id) return {state:'unconfigured'};
+  try {
+    const ss = SpreadsheetApp.openById(id);
+    if (ss.getId() === ltSS_().getId()) return {state:'unavailable'};
+    const sh = ss.getSheetByName('CASES');
+    const count = sh.getLastRow();
+    const data = sh.getRange(1,1,Math.min(101,Math.max(1,count)),4).getDisplayValues();
+    if (data.shift().join('|') !== 'ID|Sud|Holat|Keyingi sana') return {state:'unavailable'};
+    return {state:'ok', rows:data.filter(r=>r[0]),more:count>101};
+  } catch (_) { return {state:'unavailable'}; }
+}
