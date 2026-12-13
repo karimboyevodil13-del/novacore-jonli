@@ -87,23 +87,25 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);heigh
 </main>
 <div id="card" role="dialog" aria-labelledby="ct" hidden><button class="x" id="cx" aria-label="Yopish">×</button><div id="cb"></div></div>
 
+<script>window.onerror=function(m,s,l,c){var b=document.getElementById("banner");if(b){b.hidden=false;b.textContent="Sahifa xatosi: "+m+" ("+l+":"+c+")";}};</script>
 <script>
 {
 const ROLE = <?!= JSON.stringify(role) ?>, BRANCH = <?!= JSON.stringify(branch) ?>;
-const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo‘lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
+const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo\u2018lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
 const KEYS = ['line_order','line_free','offline','unknown'];
 const $ = id => document.getElementById(id);
-const esc = s => String(s == null ? '—' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const fmt = n => n == null ? '—' : Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
+const ESC = { 38: '&amp;', 60: '&lt;', 62: '&gt;', 34: '&quot;', 39: '&#39;' };
+const esc = s => String(s == null ? '\u2014' : s).replace(/[\u0026\u003c\u003e\u0022\u0027]/g, c => ESC[c.charCodeAt(0)]);
+const fmt = n => n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
 let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null, lastOk = null, map, layer, failures = 0;
-$('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat · barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
+$('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat \u00b7 barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
 if (BRANCH) $('tools').querySelectorAll('button').forEach(b => { b.hidden = true; });
 
 function freshness() {
   const a = env && env.source && env.source.ageMin;
-  if (a == null) return ['offline','Ma’lumot vaqti noma’lum'];
+  if (a == null) return ['offline','Ma\u2019lumot vaqti noma\u2019lum'];
   const t = env.source.dataTs.slice(11,16);
-  return a <= 20 ? ['fresh','Yandex ma’lumoti '+t+' · '+a+' daq oldin'] : a <= 45 ? ['stale','Eskirgan: '+t+' ('+a+' daq)'] : ['offline','Sinxron to‘xtagan: '+t+' ('+a+' daq)'];
+  return a <= 20 ? ['fresh','Yandex ma\u2019lumoti '+t+' \u00b7 '+a+' daq oldin'] : a <= 45 ? ['stale','Eskirgan: '+t+' ('+a+' daq)'] : ['offline','Sinxron to\u2018xtagan: '+t+' ('+a+' daq)'];
 }
 const shown = () => env.vehicles.filter(v => (!fBr || v.branchId === fBr) && (!fSt || v.status === fSt) && match(v));
 function match(v) { const q = $('q').value.trim().toLowerCase(); if (!q) return true; return (v.label+' '+(v.shift && v.shift.driverDisplay || '')).toLowerCase().includes(q); }
@@ -118,13 +120,13 @@ function render() {
   const open = scope.filter(v => v.shift);
   const sum = key => { const vals = open.map(v => v.shift[key]); const known = vals.filter(x => x != null); return { v: known.length === vals.length && vals.length ? known.reduce((a,b)=>a+b,0) : null, k: known.length, t: vals.length }; };
   const it = sum('kassaUzs'), gr = sum('grossUzs'), zk = sum('orders');
-  const show = (x, unit) => x.v != null ? fmt(x.v) + unit : x.t ? '— (to‘liq emas ' + x.k + '/' + x.t + ')' : '—';
-  $('kpi').innerHTML = `<span>Smenadagi ITOGO kassa: <b>${show(it,' so‘m')}</b></span><span>Gross: <b>${show(gr,' so‘m')}</b></span><span>Zakazlar: <b>${show(zk,'')}</b></span><span>Ochiq smena: <b>${open.length}</b></span>`;
+  const show = (x, unit) => x.v != null ? fmt(x.v) + unit : x.t ? '\u2014 (to\u2018liq emas ' + x.k + '/' + x.t + ')' : '\u2014';
+  $('kpi').innerHTML = `<span>Smenadagi ITOGO kassa: <b>${show(it,' so\u2018m')}</b></span><span>Gross: <b>${show(gr,' so\u2018m')}</b></span><span>Zakazlar: <b>${show(zk,'')}</b></span><span>Ochiq smena: <b>${open.length}</b></span>`;
   const list = shown().sort((a,b) => (b.shift ? b.shift.idleMinutes || 0 : -1) - (a.shift ? a.shift.idleMinutes || 0 : -1));
   $('list').innerHTML = list.map(v => { const s = v.shift, st = ST[v.status] || ST.unknown;
     return `<button class="car" data-id="${esc(v.vehicleId)}" aria-current="${sel===v.vehicleId}"><span class="d" style="background:${st[1]}"></span>
       <span><b>${esc(v.label)}</b> <small>${esc(v.branchId)}</small><br><small>${esc(s ? s.driverDisplay : st[0])}</small></span>
-      <span class="r">${s ? fmt(s.kassaUzs != null ? s.kassaUzs : s.grossUzs) : ''}<em>${s ? (s.idleMinutes != null ? s.idleMinutes + ' daq' : '') + (s.orders != null ? ' · ' + s.orders + ' zakaz' : '') : ''}</em></span></button>`; }).join('') || '<p style="padding:16px;color:#a7b6ca">Mos mashina yo‘q</p>';
+      <span class="r">${s ? fmt(s.kassaUzs != null ? s.kassaUzs : s.grossUzs) : ''}<em>${s ? (s.idleMinutes != null ? s.idleMinutes + ' daq' : '') + (s.orders != null ? ' \u00b7 ' + s.orders + ' zakaz' : '') : ''}</em></span></button>`; }).join('') || '<p style="padding:16px;color:#a7b6ca">Mos mashina yo\u2018q</p>';
   drawMap(); if (sel) card();
 }
 
@@ -136,10 +138,10 @@ function drawMap() {
       .on('click', () => { if (!BRANCH) { fBr = b.branchId; syncTools(); render(); } }).addTo(layer);
     const cars = env.vehicles.filter(v => v.branchId === b.branchId && v.shift && (!fSt || v.status === fSt));
     const z = map.getZoom(), R0 = 0.011 * Math.pow(2, 12 - z); // ~1 km halqa 12-zoomda, yaqinlashganda ham pindan ajralib turadi
-    cars.forEach((v, i) => { // filial atrofida halqa — JOYLASHUV EMAS
+    cars.forEach((v, i) => { // filial atrofida halqa \u2014 JOYLASHUV EMAS
       const ring = Math.floor(i / 24), a = (i % 24) / 24 * 2 * Math.PI, r = R0 * (1 + ring * .45);
       L.circleMarker([b.location.lat + Math.sin(a) * r, b.location.lon + Math.cos(a) * r * 1.33], { radius: sel === v.vehicleId ? 7 : 5, color: '#0b111a', weight: 1, fillColor: ST[v.status][1], fillOpacity: 1 })
-        .on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(v.label + ' · ' + (v.shift.driverDisplay || '')).addTo(layer);
+        .on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(v.label + ' \u00b7 ' + (v.shift.driverDisplay || '')).addTo(layer);
     });
   });
 }
@@ -148,13 +150,13 @@ function card() {
   const v = env.vehicles.find(x => x.vehicleId === sel); if (!v) { $('card').hidden = true; return; }
   const s = v.shift, st = ST[v.status] || ST.unknown;
   const hrs = s && s.hourly || [], max = Math.max(1, ...hrs.map(h => h.v || 0));
-  $('cb').innerHTML = `<span style="color:${st[1]}">●</span> <span style="color:#a7b6ca;font-size:13px">${st[0]}${v.flags.includes('no_orders_30m') ? ' · ⚠ 30+ daq zakazsiz' : ''}</span>
+  $('cb').innerHTML = `<span style="color:${st[1]}">\u25cf</span> <span style="color:#a7b6ca;font-size:13px">${st[0]}${v.flags.includes('no_orders_30m') ? ' \u00b7 \u26a0 30+ daq zakazsiz' : ''}</span>
     <h2 id="ct">${esc(v.label)}</h2>
     <dl><dt>Haydovchi</dt><dd>${esc(s && s.driverDisplay)}</dd><dt>Model</dt><dd>${esc(v.model)}</dd><dt>MChJ</dt><dd>${esc(v.companyId)}</dd>
-    <dt>Smena</dt><dd>${esc(s && s.smena)}${s && s.start ? ' · boshladi ' + esc(s.start) : ''}</dd><dt>Kassa</dt><dd>${s ? (s.kassaClosed === true ? 'yopildi' : s.kassaClosed === false ? 'ochiq' : '—') : '—'}</dd></dl>
-    <div class="big"><div><b>${fmt(s && s.kassaUzs)}</b><span>ITOGO kassa</span></div><div><b>${s && s.orders != null ? s.orders : '—'}</b><span>Zakaz</span></div><div><b>${s && s.idleMinutes != null ? s.idleMinutes + ' daq' : '—'}</b><span>Summa o‘zgarmagan</span></div></div>
+    <dt>Smena</dt><dd>${esc(s && s.smena)}${s && s.start ? ' \u00b7 boshladi ' + esc(s.start) : ''}</dd><dt>Kassa</dt><dd>${s ? (s.kassaClosed === true ? 'yopildi' : s.kassaClosed === false ? 'ochiq' : '\u2014') : '\u2014'}</dd></dl>
+    <div class="big"><div><b>${fmt(s && s.kassaUzs)}</b><span>ITOGO kassa</span></div><div><b>${s && s.orders != null ? s.orders : '\u2014'}</b><span>Zakaz</span></div><div><b>${s && s.idleMinutes != null ? s.idleMinutes + ' daq' : '\u2014'}</b><span>Summa o\u2018zgarmagan</span></div></div>
     ${hrs.length ? `<div class="bars" aria-label="Soatlik daromad">${hrs.map(h => `<div class="${h.v ? '' : 'z'}" style="height:${(h.v || 0) / max * 100}%" title="${esc(h.h)}: ${fmt(h.v)}"></div>`).join('')}</div>
-      <div class="hl">${hrs.map(h => `<span>${esc(String(h.h).slice(0,2))}</span>`).join('')}</div><p style="font-size:12px;color:#a7b6ca;margin:4px 0 0">Soatlik gross, so‘m · oxirgi 60 daq: ${fmt(s.last60Uzs)}</p>` : '<p style="color:#a7b6ca">Soatlik ma’lumot yo‘q</p>'}`;
+      <div class="hl">${hrs.map(h => `<span>${esc(String(h.h).slice(0,2))}</span>`).join('')}</div><p style="font-size:12px;color:#a7b6ca;margin:4px 0 0">Soatlik gross, so\u2018m \u00b7 oxirgi 60 daq: ${fmt(s.last60Uzs)}</p>` : '<p style="color:#a7b6ca">Soatlik ma\u2019lumot yo\u2018q</p>'}`;
   $('card').hidden = false;
 }
 
@@ -172,19 +174,19 @@ function load() {
   }).withFailureHandler(err => {
     const msg = String(err && err.message || err);
     if (/AUTH_FAILED/.test(msg)) { env = null; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
-      $('banner').textContent = 'Ruxsat bekor qilingan — ma’lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
+      $('banner').textContent = 'Ruxsat bekor qilingan \u2014 ma\u2019lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
     failures++;
-    $('banner').textContent = 'Ma’lumot olinmadi (' + failures + '-urinish). ' + (env ? 'Oxirgi holat ' + new Date(lastOk).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}) + ' dagi.' : '');
+    $('banner').textContent = 'Ma\u2019lumot olinmadi (' + failures + '-urinish). ' + (env ? 'Oxirgi holat ' + new Date(lastOk).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}) + ' dagi.' : '');
     $('banner').hidden = false; $('fresh').dataset.k = 'error';
     setTimeout(load, Math.min(300000, 30000 * Math.pow(2, failures - 1)));
   }).getLiveSnapshot();
 }
 
-// Xarita kutubxonasi asinxron yuklanadi — sekin CDN ma'lumot va ro'yxatni to'xtatib qo'ymasin
+// Xarita kutubxonasi asinxron yuklanadi \u2014 sekin CDN ma'lumot va ro'yxatni to'xtatib qo'ymasin
 function initMap() {
   map = L.map('map', { zoomControl: true });
   map.fitBounds([[41.375502,69.348696],[41.354011,69.230578],[41.22976,69.249284]], { padding: [60, 60] });
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
+  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
   layer = L.layerGroup().addTo(map);
   map.on('zoomend', drawMap);
   if (BRANCH) { const c = { SALAR:[41.375502,69.348696], OLMAZOR:[41.354011,69.230578], SERGILI:[41.22976,69.249284] }[BRANCH]; if (c) map.setView(c, 14); }
@@ -193,7 +195,7 @@ function initMap() {
 const lf = document.createElement('script');
 lf.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
 lf.onload = initMap;
-lf.onerror = () => { $('map').innerHTML = '<p style="padding:16px;color:#a7b6ca">Xarita yuklanmadi — ro‘yxat ishlaydi.</p>'; };
+lf.onerror = () => { $('map').innerHTML = '<p style="padding:16px;color:#a7b6ca">Xarita yuklanmadi \u2014 ro\u2018yxat ishlaydi.</p>'; };
 document.head.appendChild(lf);
 load();
 }
