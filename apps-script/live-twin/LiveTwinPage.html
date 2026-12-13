@@ -56,6 +56,17 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);heigh
 .banner{background:#3a1020;border-bottom:1px solid var(--bad);padding:8px 16px;font-size:14px}
 .banner[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+#garageNav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#101b29}
+#garageNav button{background:#17273a;border:1px solid #32485b;border-radius:8px;min-height:40px;padding:7px 12px}
+#garageNav button[aria-pressed=true]{background:#12443f;color:#c5fff6;border-color:#4fd1c5}
+#garageNav button:disabled{opacity:.45}
+#garageNote{font-size:12px;color:#f2c48b;display:block;padding:5px 16px}
+#garageHost,#garageHost iframe{width:100%;height:100%;border:0;display:block}
+#garageHost{position:absolute;inset:0}
+main.garageOn{grid-template-columns:minmax(0,1fr) minmax(310px,30%);height:calc(100dvh - 265px)}
+main.garageOn #map,main.garageOn .note{visibility:hidden}
+@media(max-width:900px){main.garageOn{grid-template-columns:1fr;height:auto}main.garageOn .mapbox{height:57dvh;min-height:380px}#garageNav{padding:8px}#garageNav button{font-size:12px;padding:6px 8px}}
 </style>
 </head>
 <body>
@@ -71,9 +82,16 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);heigh
   <div class="kpi" id="kpi"></div>
 </header>
 <div class="banner" id="banner" hidden></div>
-<main>
+<nav id="garageNav" aria-label="Xarita va filial garajlari">
+<button data-view="" aria-pressed="true">Xarita</button>
+<button data-view="salar" disabled>Salar · 3D</button>
+<button data-view="olmazor" disabled>Olmazor · 3D</button>
+<button data-view="sergili" disabled>Sergili · 3D</button>
+</nav>
+<div id="garageNote" hidden>3D garaj — konsept. Mashina va odamlarning joyi shartli, GPS emas. Ro‘yxat va smena ko‘rsatkichlari — LIVE CONTROL.</div>
+<main id="workspace">
   <div class="mapbox" style="position:relative"><div id="map" style="position:absolute;inset:0"></div>
-    <div class="note">Nuqtalar filial atrofida — bu joylashuv emas. GPS hali ulanmagan.</div></div>
+    <div id="garageHost" hidden></div><div class="note">Nuqtalar filial atrofida — bu joylashuv emas. GPS hali ulanmagan.</div></div>
   <section class="side">
     <div class="tools" id="tools">
       <button data-b="" aria-pressed="true">Hammasi</button>
@@ -103,6 +121,54 @@ let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null
 $('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat \u00b7 barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
 if (BRANCH) $('tools').querySelectorAll('button').forEach(b => { b.hidden = true; });
 
+const garageSource = '<?!= Utilities.base64Encode(HtmlService.createHtmlOutputFromFile("GarageScene").getContent(), Utilities.Charset.UTF_8) ?>';
+let garageId = '';
+function allowedGarage(id) {
+  return !!env && env.mode === 'live' && ['salar','olmazor','sergili'].includes(id) &&
+    (!BRANCH || id === BRANCH.toLowerCase()) && (env.scope === 'ALL' || env.scope === id.toUpperCase()) &&
+    env.branches.some(b => b.branchId === id);
+}
+function clearSelection(){
+  sel=null; $('card').hidden=true; $('cb').replaceChildren();
+}
+function refreshGarageNav(){
+  for(const button of $('garageNav').querySelectorAll('button')){
+    const id=button.dataset.view;
+    button.disabled=!!id && !allowedGarage(id);
+    button.hidden=!!id && !!BRANCH && BRANCH.toLowerCase()!==id;
+    button.setAttribute('aria-pressed',String(id===garageId));
+  }
+}
+function changeGarage(id){
+  if(id && !allowedGarage(id))return;
+  const host=$('garageHost');
+  if(id!==garageId){
+    host.replaceChildren();
+    if(id){
+      const frame=document.createElement('iframe');
+      frame.setAttribute('sandbox','allow-scripts');
+      frame.title='3D konsept: '+id;
+      frame.referrerPolicy='no-referrer';
+      const bytes=Uint8Array.from(atob(garageSource),c=>c.charCodeAt(0));
+      frame.srcdoc=new TextDecoder().decode(bytes).replace('__BRANCH__',id);
+      host.append(frame);
+    }
+    garageId=id;
+  }
+  host.hidden=!id; $('garageNote').hidden=!id;
+  $('workspace').classList.toggle('garageOn',!!id);
+  refreshGarageNav();
+  if(!id && map)requestAnimationFrame(()=>map.invalidateSize());
+}
+$('garageNav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const id=b.dataset.view;
+  if(id && !allowedGarage(id))return;
+  clearSelection(); fSt=null; $('q').value='';
+  if(id)fBr=id;
+  changeGarage(id); syncTools(); render();
+});
+refreshGarageNav();
 function freshness() {
   const a = env && env.source && env.source.ageMin;
   if (a == null) return ['offline','Ma\u2019lumot vaqti noma\u2019lum'];
@@ -114,6 +180,8 @@ function match(v) { const q = $('q').value.trim().toLowerCase(); if (!q) return 
 
 function render() {
   if (!env) return;
+  if(garageId && !allowedGarage(garageId)){clearSelection();changeGarage('');}
+  refreshGarageNav();
   const [k, txt] = freshness(); $('fresh').dataset.k = k; $('fresh').innerHTML = '<i></i>' + esc(txt);
   const scope = env.vehicles.filter(v => !fBr || v.branchId === fBr);
   const n = s => scope.filter(v => v.status === s).length, alert = scope.filter(v => v.flags.includes('no_orders_30m')).length;
@@ -143,13 +211,13 @@ function drawMap() {
     cars.forEach((v, i) => { // filial atrofida halqa \u2014 JOYLASHUV EMAS
       const ring = Math.floor(i / 24), a = (i % 24) / 24 * 2 * Math.PI, r = R0 * (1 + ring * .45);
       L.circleMarker([b.location.lat + Math.sin(a) * r, b.location.lon + Math.cos(a) * r * 1.33], { radius: sel === v.vehicleId ? 7 : 5, color: '#0b111a', weight: 1, fillColor: ST[v.status][1], fillOpacity: 1 })
-        .on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(v.label + ' \u00b7 ' + (v.shift.driverDisplay || '')).addTo(layer);
+        .on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(esc(v.label + ' \u00b7 ' + (v.shift.driverDisplay || ''))).addTo(layer);
     });
   });
 }
 
 function card() {
-  const v = env.vehicles.find(x => x.vehicleId === sel); if (!v) { $('card').hidden = true; return; }
+  const v = env.vehicles.find(x => x.vehicleId === sel); if (!v) { clearSelection(); return; }
   const s = v.shift, st = ST[v.status] || ST.unknown;
   const hrs = s && s.hourly || [], max = Math.max(1, ...hrs.map(h => h.v || 0));
   $('cb').innerHTML = `<span style="color:${st[1]}">\u25cf</span> <span style="color:#a7b6ca;font-size:13px">${st[0]}${v.flags.includes('no_orders_30m') ? ' \u00b7 \u26a0 30+ daq zakazsiz' : ''}</span>
@@ -163,20 +231,27 @@ function card() {
 }
 
 function syncTools() { $('tools').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === fBr)); }
-$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; fBr = b.dataset.b; syncTools(); render(); });
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if(BRANCH)return;
+  fBr = b.dataset.b; clearSelection();
+  if(garageId)changeGarage(allowedGarage(fBr)?fBr:'');
+  syncTools(); render(); });
 $('q').addEventListener('input', render);
 $('stats').addEventListener('click', e => { const b = e.target.closest('button.st'); if (!b) return; const s = b.dataset.s || null; fSt = fSt === s ? null : s; render(); });
 $('list').addEventListener('click', e => { const b = e.target.closest('.car'); if (!b) return; sel = b.dataset.id; render(); });
 $('cx').onclick = () => { sel = null; $('card').hidden = true; render(); };
 addEventListener('keydown', e => { if (e.key === 'Escape') { sel = null; $('card').hidden = true; } });
 
+function denyAccess(){ env = null; clearSelection(); changeGarage(''); $('q').value=''; $('fresh').textContent='Ruxsat yo‘q'; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
+      $('banner').textContent = 'Ruxsat bekor qilingan \u2014 ma\u2019lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
 function load() {
   google.script.run.withSuccessHandler(json => {
-    env = JSON.parse(json); lastOk = Date.now(); failures = 0; $('banner').hidden = true; render(); setTimeout(load, 60000);
+    const next = JSON.parse(json);
+    if(next.mode!=='live'||next.scope!==(BRANCH||'ALL')||!Array.isArray(next.vehicles)||!Array.isArray(next.branches)||
+       next.vehicles.some(v=>BRANCH && v.branchId!==BRANCH.toLowerCase())){denyAccess();return;}
+    env = next; lastOk = Date.now(); failures = 0; $('banner').hidden = true; render(); setTimeout(load, 60000);
   }).withFailureHandler(err => {
     const msg = String(err && err.message || err);
-    if (/AUTH_FAILED/.test(msg)) { env = null; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
-      $('banner').textContent = 'Ruxsat bekor qilingan \u2014 ma\u2019lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
+    if (/AUTH_FAILED/.test(msg)) {denyAccess();return;}
     failures++;
     $('banner').textContent = 'Ma\u2019lumot olinmadi (' + failures + '-urinish). ' + (env ? 'Oxirgi holat ' + new Date(lastOk).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}) + ' dagi.' : '');
     $('banner').hidden = false; $('fresh').dataset.k = 'error';
@@ -206,3 +281,4 @@ load();
 </script>
 </body>
 </html>
+
