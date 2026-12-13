@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novacore jonli park</title>
+<meta name="claude:search" content="Jonli taksi park paneli: Toshkent sxematik kartasida uch filial va harakatlanayotgan mashinalar, har bir filialning 3D hovlisi (turargoh, zaryadka, remont, ofis xodimlari). Mashina bosilsa haydovchi kartasi, kassa va zakazlar chiqadi. To'q fon, holat ranglari bilan raqamli egizak ko'rinishi.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--ink:#06222e;--deep:#041821;--ice:#dff1f7;--pink:#ff2e7e;--line:#1d4656;--mut:#8fb3c1;
+--on:#3ddc84;--job:#2ec5ff;--chg:#ffd23f;--rep:#ff8a3d;--dam:#8aa0ab;--jar:#ff2e7e}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--ink);color:var(--ice);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",sans-serif;font-weight:700;line-height:1.05;margin:0}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--pink);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding:0 16px}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:18px 0 10px}
+header .row{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:10px}
+header h1{font-size:clamp(30px,6vw,46px)}
+header p{margin:6px 0 0;color:var(--mut);font-size:14px}
+.clock{font:500 22px "Space Grotesk";color:var(--ice)}
+.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:14px}
+@media(min-width:760px){.stats{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.st{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:start;min-height:44px}
+.st b{display:block;font:700 26px "Space Grotesk"}
+.st span{font-size:13px;color:var(--mut)}
+.st[aria-pressed=true]{border-color:var(--ice);background:#0b3344}
+</style>
+<header class="wrap">
+  <div class="row">
+    <div>
+      <h1>Novacore — jonli park</h1>
+      <p>Toshkent bo'ylab 3 filial, mashinalar va xodimlar bitta ekranda</p>
+    </div>
+    <div class="clock" id="clock"></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<style>
+.mapband{position:relative;background:var(--deep);border-block:1px solid var(--line)}
+#map{display:block;width:100%;height:min(62vh,620px);touch-action:none;cursor:grab}
+.mapctl{position:absolute;right:12px;top:12px;display:flex;flex-direction:column;gap:6px}
+.mapctl button{width:44px;height:44px;border-radius:10px;border:1px solid var(--line);background:#0b2a37cc;font-size:20px}
+.chips{position:absolute;left:12px;top:12px;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 80px)}
+.chips button{min-height:36px;padding:4px 12px;border-radius:99px;border:1px solid var(--line);background:#0b2a37cc;font-size:14px}
+.chips button[aria-pressed=true]{background:var(--ice);color:var(--ink);border-color:var(--ice)}
+.note{position:absolute;left:12px;bottom:10px;font-size:13px;color:var(--mut)}
+.office{cursor:pointer}
+</style>
+<section class="mapband" aria-label="Toshkent kartasi">
+  <svg id="map" viewBox="0 0 263 240" role="img" aria-label="Toshkent sxematik kartasi, filiallar va mashinalar"></svg>
+  <div class="chips" id="chips"></div>
+  <div class="mapctl">
+    <button id="zin" aria-label="Yaqinlashtirish">+</button>
+    <button id="zout" aria-label="Uzoqlashtirish">−</button>
+    <button id="zreset" aria-label="Butun shahar">⤢</button>
+  </div>
+  <div class="note">Sxematik karta · mashinalar sinov ma'lumotida harakatlanmoqda</div>
+</section>
+
+<style>
+.yard{padding:22px 0 10px}
+.yard .top{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
+.yard h2{font-size:clamp(26px,5vw,38px)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap}
+.tabs button{min-height:44px;padding:6px 16px;border-radius:10px;border:1px solid var(--line);background:var(--deep)}
+.tabs button[aria-selected=true]{background:var(--pink);border-color:var(--pink);color:#fff}
+#scene{position:relative;margin-top:12px;height:min(60vh,560px);border-radius:16px;overflow:hidden;background:#0a2b38;border:1px solid var(--line)}
+#scene canvas{display:block;width:100%;height:100%;touch-action:none}
+#load{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:14px;color:var(--mut)}
+.ysum{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+@media(min-width:760px){.ysum{grid-template-columns:repeat(4,minmax(0,1fr))}}
+.ysum div{background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
+.ysum b{font:700 22px "Space Grotesk";display:block}
+.ysum span{font-size:13px;color:var(--mut)}
+</style>
+<section class="yard wrap" aria-label="Filial hovlisi 3D">
+  <div class="top">
+    <h2 id="ytitle">Salar hovlisi</h2>
+    <div class="tabs" role="tablist" id="tabs"></div>
+  </div>
+  <div id="scene"><div id="load">3D sahna yuklanmoqda…</div></div>
+  <div class="legend" id="legend"></div>
+  <div class="ysum" id="ysum"></div>
+  <p style="font-size:13px;color:var(--mut);margin:10px 0 0">Barmoq bilan aylantiring, ikki barmoq bilan yaqinlashtiring. Mashina yoki ofisga bosing.</p>
+</section>
+
+<style>
+.staff{padding:18px 0 40px}
+.staff h2{font-size:28px;margin-bottom:10px}
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:8px}
+.sp{display:flex;gap:10px;align-items:center;background:var(--deep);border:1px solid var(--line);border-radius:12px;padding:10px}
+.av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font:700 15px "Space Grotesk";color:var(--ink);flex:none}
+.sp small{display:block;color:var(--mut);font-size:13px}
+</style>
+<section class="staff wrap" aria-label="Ofis xodimlari">
+  <h2 id="stitle">Salar ofisi xodimlari</h2>
+  <div class="sgrid" id="sgrid"></div>
+</section>
+
+<style>
+#card{position:fixed;left:50%;bottom:12px;transform:translate(-50%,130%);width:min(440px,calc(100% - 24px));background:#0b2f3e;border:1px solid var(--line);border-radius:18px;padding:16px;box-shadow:0 20px 50px #0009;transition:transform .25s;z-index:9}
+#card.open{transform:translate(-50%,0)}
+#card h3{font-size:26px}
+#card .x{position:absolute;right:10px;top:10px;width:44px;height:44px;border-radius:10px;border:0;background:#ffffff14;font-size:20px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:12px 0 0;font-size:15px}
+#card dt{color:var(--mut)}#card dd{margin:0;font-weight:600}
+.big{display:flex;gap:10px;margin-top:12px}
+.big div{flex:1;background:var(--deep);border-radius:12px;padding:8px 10px}
+.big b{display:block;font:700 22px "Space Grotesk"}.big span{font-size:13px;color:var(--mut)}
+</style>
+<div id="card" role="dialog" aria-modal="false" aria-labelledby="cplate">
+  <button class="x" id="cx" aria-label="Yopish">×</button>
+  <div id="cbody"></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+/* ---------- sinov ma'lumotlari ---------- */
+let seed=7;const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
+const pick=a=>a[Math.floor(rnd()*a.length)];
+const ST={job:{t:"Zakazda",c:"#2ec5ff"},on:{t:"Liniyada, bo'sh",c:"#3ddc84"},chg:{t:"Zaryadkada",c:"#ffd23f"},rep:{t:"Remontda",c:"#ff8a3d"},dam:{t:"Dam",c:"#8aa0ab"},jar:{t:"Jarima maydoni",c:"#ff2e7e"}};
+const BR=[
+ {id:"salar",n:"Salar",adr:"Universitet ko'chasi, 71A",lat:41.375502,lon:69.348696,cars:80,shift:"16:00–04:00"},
+ {id:"olmazor",n:"Olmazor",adr:"G'alaba ko'chasi, 1A",lat:41.354011,lon:69.230578,cars:85,shift:"16:00–04:00"},
+ {id:"sergili",n:"Sergili",adr:"Ilg'or ko'chasi, 4A",lat:41.22976,lon:69.249284,cars:28,shift:"11:00–23:00"}];
+const MODELS=[["BYD Chazor",0xe9edf0],["BYD Yuan Up",0xdfe6ea],["BYD Song",0xc9d3d9],["GAC Aion",0xf2f2f2],["Geely",0xb9c4ca],["Hongqi EQM5",0x2b2f33],["Leapmotor",0xd6dde2]];
+const MCHJ=["THE NOVACORE","THE NOVACORE","THE NOVACORE","MUSAFF GOLD","PREMIUM OTTO"];
+const FN=["Aziz","Bekzod","Jasur","Sardor","Otabek","Sherzod","Doniyor","Ulug'bek","Rustam","Islom","Akmal","Farrux","Javohir","Nodir","Shoxrux","Bobur","Anvar","Ilhom","Davron","Sanjar"];
+const LN=["Rahimov","Toshmatov","Yusupov","Karimov","Ergashev","Nazarov","Qodirov","Mirzayev","Sobirov","Xolmatov","Abdullayev","Saidov","Usmonov","Jo'rayev","Hamidov"];
+const L="ABCEHKMOPTXY";
+const cars=[];
+BR.forEach(b=>{for(let i=0;i<b.cars;i++){
+  const r=rnd();const s=r<.42?"job":r<.64?"on":r<.74?"chg":r<.84?"rep":r<.96?"dam":"jar";
+  const m=pick(MODELS);const line=s==="job"||s==="on";
+  const kassa=line?Math.round((180+rnd()*700)*1000/1000)*1000:0;
+  cars.push({b:b.id,plate:`01 ${String(100+Math.floor(rnd()*899))} ${pick(L)}${pick(L)}${pick(L)}`,model:m[0],col:m[1],mchj:pick(MCHJ),s,
+    drv:line||s==="chg"?`${pick(LN)} ${pick(FN)}`:"—",kassa,zak:line?Math.floor(kassa/38000):0,last:line?Math.floor(rnd()*(s==="job"?3:40)):null,
+    lat:b.lat+(rnd()-.5)*.02,lon:b.lon+(rnd()-.5)*.02,h:rnd()*6.28,v:.00004+rnd()*.00005});
+}});
+const ROLES=[["Menejer","#ff2e7e"],["Kassir","#ffd23f"],["Kassir","#ffd23f"],["Operator","#2ec5ff"],["Mexanik","#ff8a3d"],["Mexanik","#ff8a3d"],["Dispetcher","#3ddc84"]];
+const staff={};BR.forEach(b=>{staff[b.id]=ROLES.map(r=>({n:`${pick(FN)} ${pick(LN)}`,r:r[0],c:r[1],on:rnd()>.15}))});
+
+/* ---------- hisob ---------- */
+const fmt=n=>n.toLocaleString("ru-RU").replace(/,/g," ");
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let fBr="all",fSt=null;
+function stats(){
+  const list=cars.filter(c=>fBr==="all"||c.b===fBr);
+  const keys=["job","on","chg","rep","dam","jar"];
+  document.getElementById("stats").innerHTML=keys.map(k=>`<button class="st" aria-pressed="${fSt===k}" data-s="${k}"><b style="color:${ST[k].c}">${list.filter(c=>c.s===k).length}</b><span>${ST[k].t}</span></button>`).join("");
+}
+document.getElementById("stats").addEventListener("click",e=>{const b=e.target.closest(".st");if(!b)return;fSt=fSt===b.dataset.s?null:b.dataset.s;stats();drawCars()});
+const tick=()=>{document.getElementById("clock").textContent=new Date().toLocaleTimeString("uz-UZ",{hour:"2-digit",minute:"2-digit"})};tick();setInterval(tick,10000);
+
+/* ---------- karta ---------- */
+const svg=document.getElementById("map"),NS="http://www.w3.org/2000/svg";
+const P=(lat,lon)=>[(lon-69.10)*751,(41.42-lat)*1000];
+const path=pts=>pts.map((p,i)=>(i?"L":"M")+P(p[0],p[1]).map(v=>v.toFixed(1)).join(",")).join("")+"Z";
+const KAD=[[41.395,69.27],[41.39,69.33],[41.37,69.37],[41.33,69.385],[41.29,69.375],[41.25,69.35],[41.215,69.31],[41.205,69.26],[41.215,69.21],[41.245,69.175],[41.29,69.16],[41.335,69.165],[41.37,69.19],[41.39,69.23]];
+const RING=[[41.345,69.27],[41.336,69.31],[41.31,69.326],[41.285,69.31],[41.275,69.27],[41.285,69.234],[41.31,69.22],[41.336,69.234]];
+const RIVER=[[41.36,69.46],[41.31,69.41],[41.27,69.37],[41.235,69.31],[41.205,69.25],[41.19,69.20]];
+const ROADS=[[[41.42,69.27],[41.18,69.27]],[[41.30,69.10],[41.30,69.45]],[[41.40,69.17],[41.20,69.37]],[[41.40,69.38],[41.21,69.17]]];
+const line=(a)=>"M"+a.map(p=>P(p[0],p[1]).map(v=>v.toFixed(1)).join(",")).join("L");
+const ofs=BR.map(b=>{const[x,y]=P(b.lat,b.lon);return`<g class="office" data-b="${b.id}" transform="translate(${x.toFixed(1)},${y.toFixed(1)})" tabindex="0" role="button" aria-label="${b.n} filiali">
+ <circle r="9" fill="#ff2e7e" opacity=".18"><animate attributeName="r" values="5;11;5" dur="3s" repeatCount="indefinite"/></circle>
+ <rect x="-4" y="-4" width="8" height="8" rx="1.5" fill="#ff2e7e" stroke="#fff" stroke-width=".8"/>
+ <text y="-7" text-anchor="middle" font-size="5.5" font-family="Space Grotesk" font-weight="700" fill="#fff" paint-order="stroke" stroke="#041821" stroke-width="1.6">${b.n}</text></g>`}).join("");
+svg.innerHTML=`<rect width="263" height="240" fill="#041821"/>
+<path d="${path(KAD)}" fill="#082c3a" stroke="#2a6178" stroke-width="2.2"/>
+${ROADS.map(r=>`<path d="${line(r)}" stroke="#14404f" stroke-width=".9" fill="none"/>`).join("")}
+<path d="${path(RING)}" fill="#0a3445" stroke="#2a6178" stroke-width="1.4"/>
+<path d="${line(RIVER)}" stroke="#1a5f9e" stroke-width="2.4" fill="none" stroke-linecap="round" opacity=".8"/>
+<text x="${P(41.31,69.27)[0]}" y="${P(41.31,69.27)[1]}" text-anchor="middle" font-size="9" font-family="Space Grotesk" font-weight="700" fill="#dff1f7" opacity=".35">TOSHKENT</text>
+<text x="${P(41.24,69.36)[0]}" y="${P(41.24,69.36)[1]}" font-size="4" fill="#5d93b8" opacity=".9">Chirchiq</text>
+<g id="carsL"></g>${ofs}`;
+const carsL=document.getElementById("carsL");
+function drawCars(){
+  carsL.innerHTML=cars.map((c,i)=>{if(c.s!=="job"&&c.s!=="on")return"";const hide=(fBr!=="all"&&c.b!==fBr)||(fSt&&fSt!==c.s);
+   const[x,y]=P(c.lat,c.lon);return`<circle data-i="${i}" cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" r="1.5" fill="${ST[c.s].c}" stroke="#041821" stroke-width=".4" opacity="${hide?.08:1}" style="cursor:pointer"/>`}).join("");
+}
+const inPoly=(lat,lon,poly)=>{let r=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[a,b]=poly[i],[c,d]=poly[j];if(((b>lon)!==(d>lon))&&(lat<(c-a)*(lon-b)/(d-b)+a))r=!r}return r};
+function move(){
+  const dots=carsL.children;let k=0;
+  cars.forEach(c=>{if(c.s!=="job"&&c.s!=="on")return;
+    c.h+=(rnd()-.5)*.25;let nl=c.lat+Math.cos(c.h)*c.v,nn=c.lon+Math.sin(c.h)*c.v*1.3;
+    if(!inPoly(nl,nn,KAD)){c.h+=Math.PI;}else{c.lat=nl;c.lon=nn}
+    const d=dots[k++];if(d){const[x,y]=P(c.lat,c.lon);d.setAttribute("cx",x.toFixed(2));d.setAttribute("cy",y.toFixed(2))}});
+}
+const reduce=matchMedia("(prefers-reduced-motion:reduce)").matches;
+if(!reduce)setInterval(move,120);
+/* zoom / pan */
+let vb=[0,0,263,240];const setVB=()=>svg.setAttribute("viewBox",vb.map(v=>v.toFixed(1)).join(" "));
+const zoom=(f,cx=vb[0]+vb[2]/2,cy=vb[1]+vb[3]/2)=>{const w=Math.min(263,Math.max(30,vb[2]*f)),h=w*240/263;vb=[cx-(cx-vb[0])*w/vb[2],cy-(cy-vb[1])*h/vb[3],w,h];setVB()};
+document.getElementById("zin").onclick=()=>zoom(.7);document.getElementById("zout").onclick=()=>zoom(1.4);
+document.getElementById("zreset").onclick=()=>{vb=[0,0,263,240];setVB()};
+svg.addEventListener("wheel",e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoom(e.deltaY<0?.85:1.18,vb[0]+(e.clientX-r.left)/r.width*vb[2],vb[1]+(e.clientY-r.top)/r.height*vb[3])},{passive:false});
+let drag=null,moved=false;
+svg.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY,vb[0],vb[1]];moved=false});
+addEventListener("pointermove",e=>{if(!drag)return;const r=svg.getBoundingClientRect();const dx=(e.clientX-drag[0])/r.width*vb[2],dy=(e.clientY-drag[1])/r.height*vb[3];if(Math.abs(dx)+Math.abs(dy)>1)moved=true;vb[0]=drag[2]-dx;vb[1]=drag[3]-dy;setVB()});
+addEventListener("pointerup",()=>{drag=null});
+svg.addEventListener("click",e=>{if(moved)return;const c=e.target.closest("circle[data-i]");if(c){openCar(cars[+c.dataset.i]);return}
+  const o=e.target.closest(".office");if(o){selectBr(o.dataset.b);document.querySelector(".yard").scrollIntoView({behavior:reduce?"auto":"smooth"})}});
+svg.addEventListener("keydown",e=>{const o=e.target.closest(".office");if(o&&(e.key==="Enter"||e.key===" ")){e.preventDefault();selectBr(o.dataset.b)}});
+/* chips */
+const chips=document.getElementById("chips");
+const drawChips=()=>{chips.innerHTML=[["all","Hammasi"],...BR.map(b=>[b.id,b.n])].map(([id,n])=>`<button aria-pressed="${fBr===id}" data-b="${id}">${n}</button>`).join("")};
+chips.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;fBr=b.dataset.b;drawChips();stats();drawCars()});
+
+/* ---------- karta oynasi ---------- */
+const card=document.getElementById("card"),cbody=document.getElementById("cbody");
+function openCar(c){const b=BR.find(x=>x.id===c.b);
+ cbody.innerHTML=`<span class="dot" style="background:${ST[c.s].c}"></span><span style="color:var(--mut);font-size:14px">${ST[c.s].t}</span>
+ <h3 id="cplate">${esc(c.plate)}</h3>
+ <dl><dt>Model</dt><dd>${esc(c.model)}</dd><dt>MChJ</dt><dd>${esc(c.mchj)}</dd><dt>Filial</dt><dd>${esc(b.n)}</dd><dt>Haydovchi</dt><dd>${esc(c.drv)}</dd><dt>Smena</dt><dd>${esc(b.shift)}</dd></dl>
+ <div class="big"><div><b>${c.kassa?fmt(c.kassa):"—"}</b><span>Kassa, so'm</span></div><div><b>${c.zak||"—"}</b><span>Zakazlar</span></div><div><b>${c.last==null?"—":c.last+" daq"}</b><span>Oxirgi zakaz</span></div></div>`;
+ card.classList.add("open")}
+function openOffice(id){const b=BR.find(x=>x.id===id);
+ cbody.innerHTML=`<span style="color:var(--mut);font-size:14px">Ofis</span><h3 id="cplate">${esc(b.n)}</h3><p style="margin:4px 0 8px;color:var(--mut)">${esc(b.adr)}</p>`+
+ staff[id].map(s=>`<div style="display:flex;justify-content:space-between;padding:6px 0;border-top:1px solid var(--line)"><span><span class="dot" style="background:${s.c}"></span>${esc(s.n)}</span><span style="color:var(--mut)">${s.r}${s.on?"":" · yo'q"}</span></div>`).join("");
+ card.classList.add("open")}
+document.getElementById("cx").onclick=()=>card.classList.remove("open");
+addEventListener("keydown",e=>{if(e.key==="Escape")card.classList.remove("open")});
+
+/* ---------- filial tanlash ---------- */
+let curBr="salar";
+const tabs=document.getElementById("tabs");
+tabs.innerHTML=BR.map(b=>`<button role="tab" data-b="${b.id}" aria-selected="${b.id===curBr}">${b.n}</button>`).join("");
+tabs.addEventListener("click",e=>{const b=e.target.closest("button");if(b)selectBr(b.dataset.b)});
+document.getElementById("legend").innerHTML=["chg","rep","dam","jar"].map(k=>`<span><span class="dot" style="background:${ST[k].c}"></span>${ST[k].t}</span>`).join("")+`<span><span class="dot" style="background:#fff"></span>Ofis xodimi</span>`;
+function sideInfo(){const b=BR.find(x=>x.id===curBr),list=cars.filter(c=>c.b===curBr);
+ document.getElementById("ytitle").textContent=b.n+" hovlisi";
+ document.getElementById("stitle").textContent=b.n+" ofisi xodimlari";
+ const line=list.filter(c=>c.s==="job"||c.s==="on");
+ document.getElementById("ysum").innerHTML=[[line.length,"Liniyada (hovlida yo'q)"],[list.filter(c=>c.s==="chg").length,"Zaryadkada"],[list.filter(c=>c.s==="rep").length,"Remontda"],[fmt(line.reduce((a,c)=>a+c.kassa,0)),"Smena kassasi, so'm"]].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join("");
+ document.getElementById("sgrid").innerHTML=staff[curBr].map(s=>`<div class="sp"><div class="av" style="background:${s.c}">${esc(s.n.split(" ").map(w=>w[0]).join(""))}</div><div><b>${esc(s.n)}</b><small>${s.r} · ${s.on?"ishda":"ishda emas"}</small></div></div>`).join("")}
+function selectBr(id){curBr=id;[...tabs.children].forEach(t=>t.setAttribute("aria-selected",t.dataset.b===id));sideInfo();build3D()}
+
+/* ---------- 3D hovli ---------- */
+const box=document.getElementById("scene");let R,S,C,CT,picks=[],anim=[];
+function label(txt,col="#dff1f7",w=256){const cv=document.createElement("canvas");cv.width=w;cv.height=64;const g=cv.getContext("2d");
+ g.fillStyle="rgba(4,24,33,.85)";g.fillRect(0,0,w,64);g.fillStyle=col;g.font="700 30px Space Grotesk, sans-serif";g.textAlign="center";g.textBaseline="middle";g.fillText(txt,w/2,33);
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(cv),depthTest:false}));sp.scale.set(w/40,1.6,1);return sp}
+function carMesh(c){const g=new THREE.Group();const body=new THREE.MeshStandardMaterial({color:c.col,metalness:.4,roughness:.4});
+ const a=new THREE.Mesh(new THREE.BoxGeometry(2,.6,4.2),body);a.position.y=.55;g.add(a);
+ const cab=new THREE.Mesh(new THREE.BoxGeometry(1.7,.55,2.2),new THREE.MeshStandardMaterial({color:0x10232c,metalness:.6,roughness:.2}));cab.position.set(0,1.1,-.2);g.add(cab);
+ const wm=new THREE.MeshStandardMaterial({color:0x111111});[[-1,1.3],[1,1.3],[-1,-1.3],[1,-1.3]].forEach(([x,z])=>{const w=new THREE.Mesh(new THREE.CylinderGeometry(.38,.38,.3,14),wm);w.rotation.z=Math.PI/2;w.position.set(x,.38,z);g.add(w)});
+ const lamp=new THREE.Mesh(new THREE.BoxGeometry(.7,.22,.35),new THREE.MeshStandardMaterial({color:ST[c.s].c,emissive:ST[c.s].c,emissiveIntensity:.9}));lamp.position.set(0,1.5,-.2);g.add(lamp);
+ const pin=new THREE.Mesh(new THREE.ConeGeometry(.35,.7,12),new THREE.MeshBasicMaterial({color:ST[c.s].c}));pin.rotation.x=Math.PI;pin.position.y=2.6;g.add(pin);anim.push(pin);
+ g.traverse(m=>{m.userData.car=c});return g}
+function person(s){const g=new THREE.Group();const m=new THREE.MeshStandardMaterial({color:s.c});
+ const b=new THREE.Mesh(new THREE.CylinderGeometry(.32,.38,1.1,12),m);b.position.y=.55;g.add(b);
+ const h=new THREE.Mesh(new THREE.SphereGeometry(.28,14,10),new THREE.MeshStandardMaterial({color:0xf1c9a5}));h.position.y=1.35;g.add(h);return g}
+function init3D(){if(typeof THREE==="undefined"){document.getElementById("load").textContent="3D kutubxona yuklanmadi";return false}
+ R=new THREE.WebGLRenderer({antialias:true});R.setPixelRatio(Math.min(devicePixelRatio,2));R.shadowMap.enabled=true;box.appendChild(R.domElement);document.getElementById("load").remove();
+ C=new THREE.PerspectiveCamera(45,1,.5,400);C.position.set(38,34,46);
+ CT=new THREE.OrbitControls(C,R.domElement);CT.enableDamping=true;CT.maxPolarAngle=1.35;CT.minDistance=12;CT.maxDistance=120;CT.target.set(0,0,0);
+ const ro=new ResizeObserver(()=>{const w=box.clientWidth,h=box.clientHeight;R.setSize(w,h,false);C.aspect=w/h;C.updateProjectionMatrix()});ro.observe(box);
+ const ray=new THREE.Raycaster(),v=new THREE.Vector2();let down;
+ R.domElement.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY]});
+ R.domElement.addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=R.domElement.getBoundingClientRect();
+  v.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(v,C);const hit=ray.intersectObjects(picks,true)[0];
+  if(hit){if(hit.object.userData.car)openCar(hit.object.userData.car);else if(hit.object.userData.office)openOffice(curBr)}});
+ const loop=t=>{anim.forEach((p,i)=>{p.position.y=2.6+Math.sin(t/400+i)*.2});CT.update();R.render(S,C);requestAnimationFrame(loop)};requestAnimationFrame(loop);return true}
+function build3D(){if(!R&&!init3D())return;
+ S=new THREE.Scene();S.background=new THREE.Color(0x0a2b38);S.fog=new THREE.Fog(0x0a2b38,90,200);picks=[];anim=[];
+ S.add(new THREE.HemisphereLight(0xdff1f7,0x06222e,.75));const sun=new THREE.DirectionalLight(0xffffff,.8);sun.position.set(30,50,20);sun.castShadow=true;sun.shadow.camera.left=-50;sun.shadow.camera.right=50;sun.shadow.camera.top=50;sun.shadow.camera.bottom=-50;S.add(sun);
+ const gr=new THREE.Mesh(new THREE.PlaneGeometry(90,70),new THREE.MeshStandardMaterial({color:0x2a3a40,roughness:1}));gr.rotation.x=-Math.PI/2;gr.receiveShadow=true;S.add(gr);
+ const zone=(x,z,w,d,col,txt)=>{const m=new THREE.Mesh(new THREE.PlaneGeometry(w,d),new THREE.MeshStandardMaterial({color:col,transparent:true,opacity:.35}));m.rotation.x=-Math.PI/2;m.position.set(x,.02,z);S.add(m);const l=label(txt);l.position.set(x,4.5,z-d/2);S.add(l)};
+ const list=cars.filter(c=>c.b===curBr);
+ const groups={dam:list.filter(c=>c.s==="dam"),chg:list.filter(c=>c.s==="chg"),rep:list.filter(c=>c.s==="rep"),jar:list.filter(c=>c.s==="jar")};
+ /* ofis */
+ const ob=new THREE.Mesh(new THREE.BoxGeometry(18,7,10),new THREE.MeshStandardMaterial({color:0xdff1f7,roughness:.6}));ob.position.set(-30,3.5,-22);ob.castShadow=true;ob.userData.office=1;S.add(ob);picks.push(ob);
+ const gl=new THREE.Mesh(new THREE.BoxGeometry(18.1,2,10.1),new THREE.MeshStandardMaterial({color:0x14485c,metalness:.6,roughness:.2}));gl.position.set(-30,4,-22);gl.userData.office=1;S.add(gl);picks.push(gl);
+ const sign=label("NOVACORE · "+BR.find(b=>b.id===curBr).n,"#ff2e7e",420);sign.position.set(-30,9,-16.5);S.add(sign);
+ staff[curBr].filter(s=>s.on).forEach((s,i)=>{const p=person(s);p.position.set(-36+i*2.2,0,-15);S.add(p)});
+ /* turargoh (dam) */
+ zone(5,-18,40,16,0x8aa0ab,"Turargoh · dam");
+ groups.dam.forEach((c,i)=>{const m=carMesh(c);m.position.set(-12+(i%12)*3,0,-23+Math.floor(i/12)*7);m.traverse(o=>o.castShadow=true);S.add(m);picks.push(m)});
+ /* zaryadka */
+ zone(5,4,40,12,0xffd23f,"Zaryadka");
+ for(let i=0;i<12;i++){const st=new THREE.Mesh(new THREE.BoxGeometry(.8,2,.6),new THREE.MeshStandardMaterial({color:0x1d1d1d,emissive:0xffd23f,emissiveIntensity:.25}));st.position.set(-12+i*3,1,-.8);S.add(st)}
+ groups.chg.forEach((c,i)=>{const m=carMesh(c);m.position.set(-12+(i%12)*3,0,2.5+Math.floor(i/12)*6);S.add(m);picks.push(m)});
+ /* remont */
+ zone(-30,8,18,16,0xff8a3d,"Remont");
+ const roof=new THREE.Mesh(new THREE.BoxGeometry(18,.4,16),new THREE.MeshStandardMaterial({color:0x3a2a20,transparent:true,opacity:.5}));roof.position.set(-30,5,8);S.add(roof);
+ [[-38.6,0.4],[-21.4,0.4],[-38.6,15.6],[-21.4,15.6]].forEach(([x,z])=>{const p=new THREE.Mesh(new THREE.CylinderGeometry(.2,.2,5),new THREE.MeshStandardMaterial({color:0x777777}));p.position.set(x,2.5,z);S.add(p)});
+ groups.rep.forEach((c,i)=>{const m=carMesh(c);m.position.set(-36+(i%5)*3,0,4+Math.floor(i/5)*6);S.add(m);picks.push(m)});
+ staff[curBr].filter(s=>s.r==="Mexanik"&&s.on).forEach((s,i)=>{const p=person(s);p.position.set(-26,0,6+i*3);S.add(p)});
+ /* jarima maydoni */
+ zone(33,20,16,14,0xff2e7e,"Jarima maydoni");
+ groups.jar.forEach((c,i)=>{const m=carMesh(c);m.position.set(28+(i%3)*3.5,0,17+Math.floor(i/3)*6);S.add(m);picks.push(m)});
+ /* darvoza */
+ const lineN=list.filter(c=>c.s==="job"||c.s==="on").length;
+ const gate=label(`Liniyada: ${lineN} ta`,"#3ddc84",300);gate.position.set(33,4,-8);S.add(gate);
+ const bar=new THREE.Mesh(new THREE.BoxGeometry(8,.3,.3),new THREE.MeshStandardMaterial({color:0xff2e7e}));bar.position.set(33,1.5,-4);S.add(bar);
+}
+drawChips();stats();drawCars();sideInfo();
+if(document.readyState==="complete")build3D();else addEventListener("load",build3D);
+}
+</script>
+</body>
+</html>
