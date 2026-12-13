@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novacore — jonli park</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<style>
+:root{color-scheme:dark;--bg:#0b111a;--card:#111b29;--line:#263345;--ink:#e9f1fb;--mut:#a7b6ca;--ok:#3ddc84;--job:#2ec5ff;--warn:#ffd23f;--bad:#ff5d7a;--off:#6b7d86;--acc:#4fd1c5}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+header{padding:14px 16px 10px;background:linear-gradient(145deg,#131f2e,#0a121d);border-bottom:1px solid var(--line)}
+.row{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;justify-content:space-between}
+h1{margin:0;font-size:clamp(20px,2.4vw,30px);letter-spacing:-.02em}
+.live{background:#0f3a2a;color:#9ff5c8;border:1px solid #2f8a5f;border-radius:5px;font:700 11px system-ui;padding:3px 7px;margin-left:8px;vertical-align:4px}
+.pill{font-size:13px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:#0a131e;white-space:nowrap}
+.pill i{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:var(--off)}
+.pill[data-k=fresh] i{background:var(--ok)}.pill[data-k=stale] i{background:var(--warn)}.pill[data-k=offline] i,.pill[data-k=error] i{background:var(--bad)}
+.stats{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:7px;margin-top:12px}
+@media(max-width:800px){.stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.st{background:var(--card);border:1px solid var(--line);border-radius:9px;padding:7px 10px;text-align:start;min-height:52px}
+.st b{display:block;font-size:22px;line-height:1.1}.st span{font-size:11.5px;color:var(--mut)}
+.st[aria-pressed=true]{border-color:var(--acc);background:#123130}
+.kpi{display:flex;flex-wrap:wrap;gap:4px 18px;margin-top:9px;font-size:13.5px;color:var(--mut)}.kpi b{color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);height:calc(100% - 190px);min-height:520px}
+@media(max-width:900px){.note{top:auto;bottom:22px}main{grid-template-columns:1fr;height:auto}.mapbox{height:48vh}.side{max-height:none}.list{overflow:visible}}
+#map{background:#17232e;border-right:1px solid var(--line)}
+.side{display:flex;flex-direction:column;overflow:hidden}
+.tools{display:flex;gap:6px;padding:10px;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.tools button{min-height:38px;padding:4px 12px;border-radius:8px;border:1px solid var(--line);background:var(--card);font-size:13px}
+.tools button[aria-pressed=true]{background:#1e3a3b;border-color:var(--acc)}
+.tools input{flex:1 1 140px;min-height:38px;border-radius:8px;border:1px solid var(--line);background:#0a131e;color:var(--ink);padding:0 10px;font-size:16px}
+.list{overflow:auto;flex:1}
+.car{display:grid;grid-template-columns:auto 1fr auto;gap:2px 10px;width:100%;text-align:start;padding:9px 12px;border:0;border-bottom:1px solid #1b2738;background:none}
+.car:hover,.car[aria-current=true]{background:#14212f}
+.car .d{width:10px;height:10px;border-radius:50%;margin-top:6px;grid-row:span 2}
+.car b{font-size:14.5px}.car small{color:var(--mut);font-size:12.5px}
+.car .r{text-align:end;font-size:13px}.car .r em{display:block;font-style:normal;color:var(--mut);font-size:12px}
+.pin{background:none;border:0}.pin div{transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center}
+.pin i{width:26px;height:26px;border-radius:8px;background:#162a3e;border:2px solid #74e6d5;box-shadow:0 3px 10px #0008}
+.pin b{margin-top:3px;background:#0a1422e8;padding:2px 7px;border-radius:5px;font:600 12px system-ui;white-space:nowrap}
+.note{position:absolute;z-index:500;left:10px;top:84px;background:#0b1421ee;border:1px solid #45586c;border-radius:9px;padding:6px 9px;font-size:12px;color:var(--mut);max-width:calc(100% - 20px)}
+#card{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100% - 32px));z-index:1000;background:#101b29f7;border:1px solid #36485b;border-radius:14px;padding:16px;box-shadow:0 12px 44px #0009;max-height:calc(100% - 32px);overflow:auto}
+#card[hidden]{display:none}
+#card h2{margin:0;font-size:24px}#card .x{position:absolute;right:10px;top:10px;width:40px;height:40px;border:0;border-radius:9px;background:#ffffff14;font-size:20px}
+#card dl{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:10px 0 0;font-size:14px}#card dt{color:var(--mut)}#card dd{margin:0;font-weight:600}
+.big{display:flex;gap:8px;margin-top:12px}.big div{flex:1;background:#172338;border:1px solid #26374a;border-radius:8px;padding:7px 9px}.big b{display:block;font-size:18px}.big span{font-size:12px;color:var(--mut)}
+.bars{display:flex;align-items:flex-end;gap:3px;height:90px;margin-top:12px;padding-top:4px;border-bottom:1px solid var(--line)}
+.bars div{flex:1;background:var(--job);border-radius:3px 3px 0 0;position:relative;min-height:1px}
+.bars div.z{background:#33465a}
+.hl{display:flex;gap:3px;font-size:10px;color:var(--mut)}.hl span{flex:1;text-align:center;overflow:hidden}
+.banner{background:#3a1020;border-bottom:1px solid var(--bad);padding:8px 16px;font-size:14px}
+.banner[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+[hidden]{display:none!important}
+#garageNav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#101b29}
+#garageNav button{background:#17273a;border:1px solid #32485b;border-radius:8px;min-height:40px;padding:7px 12px}
+#garageNav button[aria-pressed=true]{background:#12443f;color:#c5fff6;border-color:#4fd1c5}
+#garageNav button:disabled{opacity:.45}
+#garageNote{font-size:12px;color:#f2c48b;display:block;padding:5px 16px}
+#garageHost,#garageHost iframe{width:100%;height:100%;border:0;display:block}
+#garageHost{position:absolute;inset:0}
+main.garageOn{grid-template-columns:minmax(0,1fr) minmax(310px,30%);height:calc(100dvh - 265px)}
+main.garageOn #map,main.garageOn .note{visibility:hidden}
+@media(max-width:900px){main.garageOn{grid-template-columns:1fr;height:auto}main.garageOn .mapbox{height:57dvh;min-height:380px}#garageNav{padding:8px}#garageNav button{font-size:12px;padding:6px 8px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="row">
+    <h1>Novacore — jonli park<span class="live">LIVE</span></h1>
+    <div class="row" style="gap:8px">
+      <span class="pill" id="scope"></span>
+      <span class="pill" id="fresh" role="status" aria-live="polite"><i></i>Yuklanmoqda…</span>
+    </div>
+  </div>
+  <div class="stats" id="stats"></div>
+  <div class="kpi" id="kpi"></div>
+</header>
+<div class="banner" id="banner" hidden></div>
+<nav id="garageNav" aria-label="Xarita va filial garajlari">
+<button data-view="" aria-pressed="true">Xarita</button>
+<button data-view="salar" disabled>Salar · 3D</button>
+<button data-view="olmazor" disabled>Olmazor · 3D</button>
+<button data-view="sergili" disabled>Sergili · 3D</button>
+</nav>
+<div id="garageNote" hidden>3D garaj — konsept. Mashina va odamlarning joyi shartli, GPS emas. Ro‘yxat va smena ko‘rsatkichlari — LIVE CONTROL.</div>
+<main id="workspace">
+  <div class="mapbox" style="position:relative"><div id="map" style="position:absolute;inset:0"></div>
+    <div id="garageHost" hidden></div><div class="note">Nuqtalar filial atrofida — bu joylashuv emas. GPS hali ulanmagan.</div></div>
+  <section class="side">
+    <div class="tools" id="tools">
+      <button data-b="" aria-pressed="true">Hammasi</button>
+      <button data-b="salar" aria-pressed="false">Salar</button>
+      <button data-b="olmazor" aria-pressed="false">Olmazor</button>
+      <button data-b="sergili" aria-pressed="false">Sergili</button>
+      <input id="q" type="search" placeholder="Raqam yoki haydovchi" aria-label="Qidirish">
+    </div>
+    <div class="list" id="list" aria-label="Mashinalar ro'yxati"></div>
+  </section>
+</main>
+<div id="card" role="dialog" aria-labelledby="ct" hidden><button class="x" id="cx" aria-label="Yopish">×</button><div id="cb"></div></div>
+
+<script>window.onerror=function(m,s,l,c){var b=document.getElementById("banner");if(b){b.hidden=false;b.textContent="Sahifa xatosi: "+m+" ("+l+":"+c+")";}};</script>
+<script>
+{
+const ROLE = <?!= JSON.stringify(role) ?>, BRANCH = <?!= JSON.stringify(branch) ?>;
+const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo\u2018lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
+const KEYS = ['line_order','line_free','offline','unknown'];
+const $ = id => document.getElementById(id);
+// HTML entity'lar skript ichida yozilmaydi — HtmlService ularni ochib yuboradi
+const AMP = String.fromCharCode(38);
+const ESC = { 38: AMP + 'amp;', 60: AMP + 'lt;', 62: AMP + 'gt;', 34: AMP + 'quot;', 39: AMP + '#39;' };
+const esc = s => String(s == null ? '\u2014' : s).replace(/[\u0026\u003c\u003e\u0022\u0027]/g, c => ESC[c.charCodeAt(0)]);
+function fmt(n) { return n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').split(String.fromCharCode(44)).join(' '); }
+let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null, lastOk = null, map, layer, failures = 0;
+$('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat \u00b7 barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
+if (BRANCH) $('tools').querySelectorAll('button').forEach(b => { b.hidden = true; });
+
+const garageSource = '<?!= Utilities.base64Encode(HtmlService.createHtmlOutputFromFile("GarageScene").getContent(), Utilities.Charset.UTF_8) ?>';
+let garageId = '';
+function allowedGarage(id) {
+  return !!env && env.mode === 'live' && ['salar','olmazor','sergili'].includes(id) &&
+    (!BRANCH || id === BRANCH.toLowerCase()) && (env.scope === 'ALL' || env.scope === id.toUpperCase()) &&
+    env.branches.some(b => b.branchId === id);
+}
+function clearSelection(){
+  sel=null; $('card').hidden=true; $('cb').replaceChildren();
+}
+function refreshGarageNav(){
+  for(const button of $('garageNav').querySelectorAll('button')){
+    const id=button.dataset.view;
+    button.disabled=!!id && !allowedGarage(id);
+    button.hidden=!!id && !!BRANCH && BRANCH.toLowerCase()!==id;
+    button.setAttribute('aria-pressed',String(id===garageId));
+  }
+}
+function changeGarage(id){
+  if(id && !allowedGarage(id))return;
+  const host=$('garageHost');
+  if(id!==garageId){
+    host.replaceChildren();
+    if(id){
+      const frame=document.createElement('iframe');
+      frame.setAttribute('sandbox','allow-scripts');
+      frame.title='3D konsept: '+id;
+      frame.referrerPolicy='no-referrer';
+      const bytes=Uint8Array.from(atob(garageSource),c=>c.charCodeAt(0));
+      frame.srcdoc=new TextDecoder().decode(bytes).replace('__BRANCH__',id);
+      host.append(frame);
+    }
+    garageId=id;
+  }
+  host.hidden=!id; $('garageNote').hidden=!id;
+  $('workspace').classList.toggle('garageOn',!!id);
+  refreshGarageNav();
+  if(!id && map)requestAnimationFrame(()=>map.invalidateSize());
+}
+$('garageNav').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||b.disabled)return;
+  const id=b.dataset.view;
+  if(id && !allowedGarage(id))return;
+  clearSelection(); fSt=null; $('q').value='';
+  if(id)fBr=id;
+  changeGarage(id); syncTools(); render();
+});
+refreshGarageNav();
+function freshness() {
+  const a = env && env.source && env.source.ageMin;
+  if (a == null) return ['offline','Ma\u2019lumot vaqti noma\u2019lum'];
+  const t = env.source.dataTs.slice(11,16);
+  return a <= 20 ? ['fresh','Yandex ma\u2019lumoti '+t+' \u00b7 '+a+' daq oldin'] : a <= 45 ? ['stale','Eskirgan: '+t+' ('+a+' daq)'] : ['offline','Sinxron to\u2018xtagan: '+t+' ('+a+' daq)'];
+}
+const shown = () => env.vehicles.filter(v => (!fBr || v.branchId === fBr) && (!fSt || v.status === fSt) && match(v));
+function match(v) { const q = $('q').value.trim().toLowerCase(); if (!q) return true; return (v.label+' '+(v.shift && v.shift.driverDisplay || '')).toLowerCase().includes(q); }
+
+function render() {
+  if (!env) return;
+  if(garageId && !allowedGarage(garageId)){clearSelection();changeGarage('');}
+  refreshGarageNav();
+  const [k, txt] = freshness(); $('fresh').dataset.k = k; $('fresh').innerHTML = '<i></i>' + esc(txt);
+  const scope = env.vehicles.filter(v => !fBr || v.branchId === fBr);
+  const n = s => scope.filter(v => v.status === s).length, alert = scope.filter(v => v.flags.includes('no_orders_30m')).length;
+  $('stats').innerHTML = KEYS.map(s => `<button class="st" data-s="${s}" aria-pressed="${fSt===s}"><b style="color:${ST[s][1]==='#3a4a5a'?'#8aa0ab':ST[s][1]}">${n(s)}</b><span>${ST[s][0]}</span></button>`).join('') +
+    `<div class="st"><b style="color:#ff5d7a">${alert}</b><span>30+ daq zakazsiz</span></div><button class="st" data-s="" aria-pressed="${!fSt}"><b>${scope.length}</b><span>Jami faol mashina</span></button>`;
+  const open = scope.filter(v => v.shift);
+  const sum = key => { const vals = open.map(v => v.shift[key]); const known = vals.filter(x => x != null); return { v: known.length === vals.length && vals.length ? known.reduce((a,b)=>a+b,0) : null, k: known.length, t: vals.length }; };
+  const it = sum('kassaUzs'), gr = sum('grossUzs'), zk = sum('orders');
+  const show = (x, unit) => x.v != null ? fmt(x.v) + unit : x.t ? '\u2014 (to\u2018liq emas ' + x.k + '/' + x.t + ')' : '\u2014';
+  $('kpi').innerHTML = `<span>Smenadagi ITOGO kassa: <b>${show(it,' so\u2018m')}</b></span><span>Gross: <b>${show(gr,' so\u2018m')}</b></span><span>Zakazlar: <b>${show(zk,'')}</b></span><span>Ochiq smena: <b>${open.length}</b></span>`;
+  const list = shown().sort((a,b) => (b.shift ? b.shift.idleMinutes || 0 : -1) - (a.shift ? a.shift.idleMinutes || 0 : -1));
+  $('list').innerHTML = list.map(v => { const s = v.shift, st = ST[v.status] || ST.unknown;
+    return `<button class="car" data-id="${esc(v.vehicleId)}" aria-current="${sel===v.vehicleId}"><span class="d" style="background:${st[1]}"></span>
+      <span><b>${esc(v.label)}</b> <small>${esc(v.branchId)}</small><br><small>${esc(s ? s.driverDisplay : st[0])}</small></span>
+      <span class="r">${s ? fmt(s.kassaUzs != null ? s.kassaUzs : s.grossUzs) : ''}<em>${s ? (s.idleMinutes != null ? s.idleMinutes + ' daq' : '') + (s.orders != null ? ' \u00b7 ' + s.orders + ' zakaz' : '') : ''}</em></span></button>`; }).join('') || '<p style="padding:16px;color:#a7b6ca">Mos mashina yo\u2018q</p>';
+  drawMap(); if (sel) card();
+}
+
+function drawMap() {
+  if (!map) return;
+  layer.clearLayers();
+  env.branches.forEach(b => {
+    L.marker([b.location.lat, b.location.lon], { icon: L.divIcon({ className:'pin', html:`<div><i></i><b>${esc(b.name)}</b></div>`, iconSize:[0,0] }), title: b.name })
+      .on('click', () => { if (!BRANCH) { fBr = b.branchId; syncTools(); render(); } }).addTo(layer);
+    const cars = env.vehicles.filter(v => v.branchId === b.branchId && v.shift && (!fSt || v.status === fSt));
+    const z = map.getZoom(), R0 = 0.011 * Math.pow(2, 12 - z); // ~1 km halqa 12-zoomda, yaqinlashganda ham pindan ajralib turadi
+    cars.forEach((v, i) => { // filial atrofida halqa \u2014 JOYLASHUV EMAS
+      const ring = Math.floor(i / 24), a = (i % 24) / 24 * 2 * Math.PI, r = R0 * (1 + ring * .45);
+      L.circleMarker([b.location.lat + Math.sin(a) * r, b.location.lon + Math.cos(a) * r * 1.33], { radius: sel === v.vehicleId ? 7 : 5, color: '#0b111a', weight: 1, fillColor: ST[v.status][1], fillOpacity: 1 })
+        .on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(esc(v.label + ' \u00b7 ' + (v.shift.driverDisplay || ''))).addTo(layer);
+    });
+  });
+}
+
+function card() {
+  const v = env.vehicles.find(x => x.vehicleId === sel); if (!v) { clearSelection(); return; }
+  const s = v.shift, st = ST[v.status] || ST.unknown;
+  const hrs = s && s.hourly || [], max = Math.max(1, ...hrs.map(h => h.v || 0));
+  $('cb').innerHTML = `<span style="color:${st[1]}">\u25cf</span> <span style="color:#a7b6ca;font-size:13px">${st[0]}${v.flags.includes('no_orders_30m') ? ' \u00b7 \u26a0 30+ daq zakazsiz' : ''}</span>
+    <h2 id="ct">${esc(v.label)}</h2>
+    <dl><dt>Haydovchi</dt><dd>${esc(s && s.driverDisplay)}</dd><dt>Model</dt><dd>${esc(v.model)}</dd><dt>MChJ</dt><dd>${esc(v.companyId)}</dd>
+    <dt>Smena</dt><dd>${esc(s && s.smena)}${s && s.start ? ' \u00b7 boshladi ' + esc(s.start) : ''}</dd><dt>Kassa</dt><dd>${s ? (s.kassaClosed === true ? 'yopildi' : s.kassaClosed === false ? 'ochiq' : '\u2014') : '\u2014'}</dd></dl>
+    <div class="big"><div><b>${fmt(s && s.kassaUzs)}</b><span>ITOGO kassa</span></div><div><b>${s && s.orders != null ? s.orders : '\u2014'}</b><span>Zakaz</span></div><div><b>${s && s.idleMinutes != null ? s.idleMinutes + ' daq' : '\u2014'}</b><span>Summa o\u2018zgarmagan</span></div></div>
+    ${hrs.length ? `<div class="bars" aria-label="Soatlik daromad">${hrs.map(h => `<div class="${h.v ? '' : 'z'}" style="height:${(h.v || 0) / max * 100}%" title="${esc(h.h)}: ${fmt(h.v)}"></div>`).join('')}</div>
+      <div class="hl">${hrs.map(h => `<span>${esc(String(h.h).slice(0,2))}</span>`).join('')}</div><p style="font-size:12px;color:#a7b6ca;margin:4px 0 0">Soatlik gross, so\u2018m \u00b7 oxirgi 60 daq: ${fmt(s.last60Uzs)}</p>` : '<p style="color:#a7b6ca">Soatlik ma\u2019lumot yo\u2018q</p>'}`;
+  $('card').hidden = false;
+}
+
+function syncTools() { $('tools').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === fBr)); }
+$('tools').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; if(BRANCH)return;
+  fBr = b.dataset.b; clearSelection();
+  if(garageId)changeGarage(allowedGarage(fBr)?fBr:'');
+  syncTools(); render(); });
+$('q').addEventListener('input', render);
+$('stats').addEventListener('click', e => { const b = e.target.closest('button.st'); if (!b) return; const s = b.dataset.s || null; fSt = fSt === s ? null : s; render(); });
+$('list').addEventListener('click', e => { const b = e.target.closest('.car'); if (!b) return; sel = b.dataset.id; render(); });
+$('cx').onclick = () => { sel = null; $('card').hidden = true; render(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { sel = null; $('card').hidden = true; } });
+
+function denyAccess(){ env = null; clearSelection(); changeGarage(''); $('q').value=''; $('fresh').textContent='Ruxsat yo‘q'; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
+      $('banner').textContent = 'Ruxsat bekor qilingan \u2014 ma\u2019lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
+function load() {
+  google.script.run.withSuccessHandler(json => {
+    const next = JSON.parse(json);
+    if(next.mode!=='live'||next.scope!==(BRANCH||'ALL')||!Array.isArray(next.vehicles)||!Array.isArray(next.branches)||
+       next.vehicles.some(v=>BRANCH && v.branchId!==BRANCH.toLowerCase())){denyAccess();return;}
+    env = next; lastOk = Date.now(); failures = 0; $('banner').hidden = true; render(); setTimeout(load, 60000);
+  }).withFailureHandler(err => {
+    const msg = String(err && err.message || err);
+    if (/AUTH_FAILED/.test(msg)) {denyAccess();return;}
+    failures++;
+    $('banner').textContent = 'Ma\u2019lumot olinmadi (' + failures + '-urinish). ' + (env ? 'Oxirgi holat ' + new Date(lastOk).toLocaleTimeString('uz-UZ',{hour:'2-digit',minute:'2-digit'}) + ' dagi.' : '');
+    $('banner').hidden = false; $('fresh').dataset.k = 'error';
+    setTimeout(load, Math.min(300000, 30000 * Math.pow(2, failures - 1)));
+  }).getLiveSnapshot();
+}
+
+/* Eslatma: skript ichida qo'sh-slash (protokol) yozilmaydi — HtmlService uni izoh deb kesib tashlaydi. */
+const WEB = 'https:' + String.fromCharCode(47, 47);
+// Xarita kutubxonasi asinxron yuklanadi \u2014 sekin CDN ma'lumot va ro'yxatni to'xtatib qo'ymasin
+function initMap() {
+  map = L.map('map', { zoomControl: true });
+  map.fitBounds([[41.375502,69.348696],[41.354011,69.230578],[41.22976,69.249284]], { padding: [60, 60] });
+  L.tileLayer(WEB + 'tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
+  layer = L.layerGroup().addTo(map);
+  map.on('zoomend', drawMap);
+  if (BRANCH) { const c = { SALAR:[41.375502,69.348696], OLMAZOR:[41.354011,69.230578], SERGILI:[41.22976,69.249284] }[BRANCH]; if (c) map.setView(c, 14); }
+  if (env) drawMap();
+}
+const lf = document.createElement('script');
+lf.src = WEB + 'cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+lf.onload = initMap;
+lf.onerror = () => { $('map').innerHTML = '<p style="padding:16px;color:#a7b6ca">Xarita yuklanmadi \u2014 ro\u2018yxat ishlaydi.</p>'; };
+document.head.appendChild(lf);
+load();
+}
+</script>
+</body>
+</html>
+
