@@ -37,3 +37,39 @@ test('manager scope and denial clear prior data',()=>{
 test('wrong role scope or demo cannot populate live UI',()=>{
  for(const change of [{scope:'ALL'},{mode:'demo'}]){const {nodes,run,env}=setup('SALAR');run.ok(JSON.stringify({...env,...change}));assert.equal(nodes.list.innerHTML,'')}
 });
+test('fresh 20/30 alerts, ranking, branch filtering and offline suppression',()=>{
+ const {nodes,env,run,click}=setup();
+ env.source.dataTs=new Date().toISOString();
+ env.vehicles.forEach((v,i)=>v.shift.idleMinutes=[19,20,30][i]);
+ run.ok(JSON.stringify(env));nodes.ask.value='30 daqiqa';run.ok(JSON.stringify(env));
+ assert.match(nodes.answer.textContent,/1 ta.*test-sergili/);
+ assert.match(nodes.watch.innerHTML,/30 daq.*20 daq/);
+ assert.doesNotMatch(nodes.watch.innerHTML,/test-salar/);
+ assert.match(nodes.leaders.innerHTML,/test-sergili.*test-olmazor.*test-salar/);
+ click('olmazor');assert.match(nodes.answer.textContent,/0 ta/);
+ assert.doesNotMatch(nodes.leaders.innerHTML,/test-salar|test-sergili/);
+ run.fail(Error('network'));assert.doesNotMatch(nodes.watch.innerHTML,/test-/);
+ run.fail(Error('AUTH_FAILED'));assert.equal(nodes.leaders.innerHTML,'');assert.equal(nodes.answer.textContent,'');
+});
+test('stale and missing money are not current alerts or zero revenue',()=>{
+ const {nodes,run,env}=setup('SALAR');
+ env.vehicles[0].shift={idleMinutes:31,kassaUzs:null};
+ env.source.dataTs=new Date(Date.now()-25*60000).toISOString();
+ run.ok(JSON.stringify(env));
+ assert.match(nodes.watch.innerHTML,/to‘xtatildi/);
+ assert.match(nodes.branchKPIs.innerHTML,/<b>—<\/b>/);
+ assert.doesNotMatch(nodes.leaders.innerHTML,/test-salar/);
+});
+test('GPS requires fresh, plausible coordinates and explicit gps source',()=>{
+ const api={};vm.runInNewContext(html.slice(html.indexOf('function gpsPoint('),html.indexOf('function directorReport(')),api);
+ const now=Date.now(),v={telemetrySource:'gps',position:{lat:41,lon:69},telemetryTs:new Date(now).toISOString()};
+ assert.deepEqual(Array.from(api.gpsPoint(v,now)),[41,69]);
+ for(const change of [{position:{lat:91,lon:69}},{telemetrySource:'demo'},{telemetryTs:null}])assert.equal(api.gpsPoint({...v,...change},now),null);
+ assert.equal(api.gpsPoint(v,now+60001),null);assert.equal(api.gpsPoint(v,now-1),null);
+});
+test('concept barrier and precipitation respect reduced motion',()=>{
+ const api={reduced:true,prevTime:0,opened:true,weather:1,arm:{rotation:{z:0}},people:[],drops:{geometry:{attributes:{position:{array:[0,12,0]}}}}};
+ vm.runInNewContext(scene.slice(scene.indexOf('function motion('),scene.indexOf('const reduced=')),api);
+ api.motion(100);assert.equal(api.arm.rotation.z,1.42);assert.equal(api.drops.geometry.attributes.position.array[1],12);
+ api.reduced=false;api.opened=false;api.motion(150);assert.ok(api.arm.rotation.z<1.42);assert.ok(api.drops.geometry.attributes.position.array[1]<12);
+});
