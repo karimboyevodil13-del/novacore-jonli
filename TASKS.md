@@ -4,11 +4,11 @@ GitHub Issues — holat va handoff uchun asosiy manba. Quyidagi rol va tartib ta
 
 | Ustuvorlik | Issue | Yo‘nalish | Taklif etilgan ijrochi | Bog‘liqlik |
 |---|---|---|---|---|
-| P0 | [#1](../../issues/1) | Demo/live data contract | ChatGPT | — |
-| P1 | [#2](../../issues/2) | Haqiqiy xarita va marshrut | Claude | #1 |
-| P1 | [#3](../../issues/3) | Realistik 3D filiallar | Claude | #1; bir fayl bo‘lsa #2 bilan navbat |
-| P2 | [#4](../../issues/4) | Yandex/GPS/TAXI PARK OS adapter | ChatGPT | #1; ruxsatlar |
-| P2 | [#5](../../issues/5) | Direktor paneli, QA, reliz | Ikkalasi, navbatma-navbat | #1–#4 |
+| P0 | [#1](https://github.com/karimboyevodil13-del/novacore-jonli/issues/1) | Demo/live data contract | ChatGPT | — |
+| P1 | [#2](https://github.com/karimboyevodil13-del/novacore-jonli/issues/2) | Haqiqiy xarita va marshrut | Claude | #1 |
+| P1 | [#3](https://github.com/karimboyevodil13-del/novacore-jonli/issues/3) | Realistik 3D filiallar | Claude | #1; bir fayl bo‘lsa #2 bilan navbat |
+| P2 | [#4](https://github.com/karimboyevodil13-del/novacore-jonli/issues/4) | Yandex/GPS/TAXI PARK OS adapter | ChatGPT | #1; ruxsatlar |
+| P2 | [#5](https://github.com/karimboyevodil13-del/novacore-jonli/issues/5) | Direktor paneli, QA, reliz | Ikkalasi, navbatma-navbat | #1–#4 |
 
 ## Handoff formati
 - Ijrochi / Issue:
