@@ -50,3 +50,6 @@ test("missing finance is null, explicit zero remains zero",()=>{
   assert.equal(incomplete.kassaUzs.known,1);
   assert.equal(summarizeShift([]).orders.value,null);
 });
+
+test("mock source provenance remains distinct from demo mode",()=>{const f=fleet();const v=f.vehicles.find(v=>v.position);v.statusSource="yandex";v.telemetrySource="gps";v.label=v.vehicleId;assert.equal(validateFleet(f),f);assert.equal(mapVehicle(v,"demo",now).canAnimate,false);v.label="not-synthetic";assert.throws(()=>validateFleet(f),/demo must be synthetic/)});
+test("provider-labelled mock IDs cannot be relabelled live",()=>{const f=fleet();for(const v of f.vehicles){v.statusSource="yandex";v.telemetrySource="gps"}f.mode="live";assert.throws(()=>validateFleet(f),/live\/demo mixing/)});
