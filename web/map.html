@@ -9,6 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="map/map.css">
+<link rel="stylesheet" href="visual/command-center.css">
 </head>
 <body>
 <header class="top">
@@ -52,7 +53,7 @@
 <script src="map/demo-fleet.js"></script>
 <script src="map/road-graph.js"></script>
 <script src="map/sim.js"></script>
-<script type="module">import * as F from "./map/fleet-client.mjs"; (window.NC = window.NC || {}).fleet = F; document.dispatchEvent(new Event("nc-fleet"));</script>
+<script type="module">import * as F from "./map/fleet-client.mjs"; import * as V from "./visual/map-quality.mjs"; const N = (window.NC = window.NC || {}); N.fleet = F; N.visual = V; document.dispatchEvent(new Event("nc-fleet"));</script>
 <script src="map/map-view.js"></script>
 </body>
 </html>

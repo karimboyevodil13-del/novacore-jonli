@@ -97,7 +97,9 @@
       g.lineWidth = on ? 3 : fr === "fresh" ? 1.4 : 2;
       if (fr === "offline") g.setLineDash([3, 2]);
       const heading = v.position.headingDeg;
-      if (big && LINE(v.status) && heading != null && fr === "fresh") {
+      if (z >= 16 && LINE(v.status) && heading != null && fr !== "offline" && NC.visual && g.roundRect) {
+        NC.visual.drawVehicleMarker(g, { x: p.x, y: p.y, headingDeg: heading, color: col, selected: on, stale: fr === "stale", size: z >= 17 ? 1.3 : 1 });
+      } else if (big && LINE(v.status) && heading != null && fr === "fresh") {
         g.save(); g.translate(p.x, p.y); g.rotate(heading * Math.PI / 180);
         g.beginPath(); g.moveTo(0, -L * .7); g.lineTo(L * .45, L * .5); g.lineTo(0, L * .25); g.lineTo(-L * .45, L * .5); g.closePath();
         g.fill(); g.stroke(); g.restore();
@@ -181,17 +183,27 @@
       maxBounds: [[41.05, 68.95], [41.55, 69.6]], attributionControl: true });
     map.attributionControl.setPrefix(false);
     L.control.zoom({ position: "topright", zoomInTitle: "Yaqinlashtirish", zoomOutTitle: "Uzoqlashtirish" }).addTo(map);
-    const tiles = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19,
-      attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' }).addTo(map);
+    const V = NC.visual;
+    const TILE_URL = "https://tile.openstreetmap.org/{z}/{x}/{y}.png";
+    const TILE_OPT = { maxZoom: 19, attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' };
     map.fitBounds(L.latLngBounds(branches.map(b => [b.location.lat, b.location.lon])).pad(.25));
-    let ok = 0, bad = 0, fell = false;
+    let tiles = null, ok = 0, bad = 0, fell = false, fbTimer = null;
+    const quality = V ? V.mountMapQuality(document.querySelector(".mapwrap"), { source: "OpenStreetMap", onRetry: () => addTiles() }) : null;
     const fallback = () => {
-      if (fell || ok) return; fell = true; map.removeLayer(tiles); roadOn = true; roadDirty = true;
-      banner("Xarita plitkalari yuklanmadi — OSM ko'cha chizmasi rejimi");
+      if (fell || ok) return; fell = true;
+      if (tiles) map.removeLayer(tiles);
+      roadOn = true; roadDirty = true;
+      if (quality) quality.useFallback(); else banner("Xarita plitkalari yuklanmadi — OSM ko'cha chizmasi rejimi");
     };
-    tiles.on("tileload", () => { ok++; });
-    tiles.on("tileerror", () => { if (++bad >= 6) fallback(); });
-    setTimeout(fallback, 7000);
+    function addTiles() { // birinchi yuklash va "Qayta urinish"
+      if (tiles) map.removeLayer(tiles);
+      ok = 0; bad = 0; fell = false; roadOn = false; roadDirty = true; clearTimeout(fbTimer);
+      tiles = L.tileLayer(TILE_URL, TILE_OPT).addTo(map);
+      tiles.on("tileload", () => { ok++; quality && quality.tileLoaded(); });
+      tiles.on("tileerror", () => { quality && quality.tileFailed(); if (++bad >= 6) fallback(); });
+      fbTimer = setTimeout(fallback, 7000);
+    }
+    addTiles();
 
     roadCv = makeCanvas("roadlayer"); roadG = sizeCanvas(roadCv);
     carCv = makeCanvas("carlayer"); carG = sizeCanvas(carCv);
