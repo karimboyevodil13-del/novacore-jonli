@@ -30,10 +30,10 @@
         const id = String(n).padStart(3, "0");
         const g = b.shiftGroups[Math.floor(rnd() * b.shiftGroups.length)];
         vehicles.push({
-          vehicleId: "veh-" + id,
+          vehicleId: "demo-" + id,
           label: "DEMO-" + id,
           model: pick(MODELS),
-          companyId: pick(COMPANIES),
+          companyId: pick(COMPANIES), // ichki kod, nomi backend konfiguratsiyasida
           branchId: b.branchId,
           shiftGroupId: g.groupId,
           tariff: rnd() < .15 ? "premier" : "comfort_plus",
@@ -49,9 +49,9 @@
           telemetrySource: "demo",
           telemetryTs: iso(now),
           shift: {
-            shiftId: "sh-" + id,
-            driverRef: "drv-" + id,
-            driverDisplay: onLine || status === "charging" ? "Haydovchi #" + id + " (demo)" : null,
+            shiftId: "demo-shift-" + id,
+            driverRef: "demo-driver-" + id,
+            driverDisplay: null, // #7 qoidasi: public demoda FIO yo'q
             kassaUzs: kassa,
             orders: Math.floor(kassa / 38000),
             lastOrderTs: onLine ? iso(new Date(now - rnd() * 40 * 60000)) : null
@@ -60,7 +60,7 @@
         });
       }
     });
-    return { schemaVersion: "1.0", mode: "demo", generatedAt: iso(now), branches, vehicles, staff: [] };
+    return { schemaVersion: "1.0-draft", mode: "demo", generatedAt: iso(now), branches, vehicles, staff: [] };
   };
 
   NC.isoLocal = function (d) {

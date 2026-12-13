@@ -15,9 +15,10 @@
   <div class="wrap row">
     <div>
       <h1>Novacore — Toshkent xaritasi</h1>
-      <p class="sub"><span class="demo">DEMO</span> Sintetik ma'lumot. Mashinalar ko'chalar bo'ylab sun'iy marshrutda yuradi — bu GPS emas.</p>
+      <p class="sub" id="sub"><span class="demo">DEMO</span> Sintetik ma'lumot. Mashinalar ko'chalar bo'ylab sun'iy marshrutda yuradi — bu GPS emas.</p>
     </div>
     <div class="ctl">
+      <span class="state" id="state" role="status" aria-live="polite"></span>
       <span class="clock" id="clock"></span>
       <div class="seg" role="group" aria-label="Simulyatsiya tezligi" id="speed">
         <button data-x="1" aria-pressed="false">1×</button>
@@ -27,6 +28,7 @@
     </div>
   </div>
   <div class="wrap stats" id="stats" aria-label="Holat bo'yicha filtr"></div>
+  <p class="wrap kpi" id="kpi" aria-live="polite"></p>
 </header>
 
 <main class="mapwrap">
@@ -50,6 +52,7 @@
 <script src="map/demo-fleet.js"></script>
 <script src="map/road-graph.js"></script>
 <script src="map/sim.js"></script>
+<script type="module">import * as F from "./map/fleet-client.mjs"; (window.NC = window.NC || {}).fleet = F; document.dispatchEvent(new Event("nc-fleet"));</script>
 <script src="map/map-view.js"></script>
 </body>
 </html>
