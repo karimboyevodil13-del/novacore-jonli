@@ -12,7 +12,7 @@ main{height:100%;display:flex;flex-direction:column;gap:0;padding:0}
 #selected{bottom:8px}
 </style></head><body>
 <header><div><div class="brand">NOVACORE <span>DIGITAL TWIN</span></div><h1>Orzu garajlari</h1><p class="warning">KONSEPT DEMO · bino o‘lchamlari, mashinalar va xodimlar sintetik. Haqiqiy GPS emas.</p></div><a href="#">Asosiy park ↗</a></header>
-<main><aside class="sidebar"><h2>Filial</h2><div id="branches" class="branches"></div><section class="metrics" id="metrics" aria-label="Konsept sig‘imi"></section><h2>Kamera</h2><div class="actions" id="camera"><button data-view="aerial">Umumiy</button><button data-view="office">Ofis</button><button data-view="charge">Zaryad</button><button data-view="service">Servis</button><button data-view="showroom">Showroom</button></div><h2>Yoritish</h2><div class="actions"><button id="day" aria-pressed="true">Kunduz</button><button id="night" aria-pressed="false">Tun</button></div></aside>
+<main><aside class="sidebar"><h2>Filial</h2><div id="branches" class="branches"></div><section class="metrics" id="metrics" aria-label="Konsept sig‘imi"></section><h2>Kamera</h2><div class="actions" id="camera"><button data-view="aerial">Umumiy</button><button data-view="office">Ofis</button><button data-view="charge">Zaryad</button><button data-view="service">Servis</button><button data-view="showroom">Showroom</button></div><h2>Yoritish</h2><div class="actions"><button id="day" aria-pressed="true">Kunduz</button><button id="night" aria-pressed="false">Tun</button></div><h2>Konsept boshqaruvi</h2><div class="actions"><button id="gate" aria-pressed="false">Shlagbaumni ochish</button><button id="weather">Havo: ochiq</button></div></aside>
 <section class="viewport" aria-label="Interaktiv 3D garaj"><div id="scene"><div id="load" role="status">3D sahna yuklanmoqda...</div></div><div class="overlay"><b id="viewtitle">Salar</b><span id="viewsub">Konsept 3D</span></div><div class="guide">Aylantiring · yaqinlashtiring · mashina yoki xodimni tanlang</div><div id="selected" hidden aria-live="polite"><button id="close">×</button><h3 id="entity"></h3><p id="detail"></p></div></section>
 <aside class="people"><h2>Jamoa · demo</h2><p class="muted">Haqiqiy xodimlar faqat himoyalangan tizimdan olinadi.</p><div id="staff"></div></aside></main>
 <footer>Konsept sahna. Haqiqiy filial fotografiyasi, chizmasi va o‘lchovlari kelgach 3D model moslashtiriladi.</footer>
@@ -61,6 +61,38 @@ function branchFromHash(hash,branches){
 const $=id=>document.getElementById(id);
 const T=window.THREE;
 let branch="__BRANCH__", night=false, scene, camera, renderer, controls, world, sun, ambient, lamps=[], selectable=[], people=[], chosen=null, frame=0;
+let arm,drops,opened=false,weather=0,prevTime=0;
+function updateWeather(){
+ $("weather").textContent="Havo: "+["ochiq","yomg‘ir","qor"][weather];
+ if(!drops)return;
+ drops.visible=weather!==0;drops.material.size=weather===1?.085:.17;
+ drops.material.color.setHex(weather===1?0x98c5ee:0xffffff);
+}
+$("weather").onclick=()=>{weather=(weather+1)%3;updateWeather()};
+$("gate").onclick=()=>{
+ opened=!opened;$("gate").setAttribute("aria-pressed",String(opened));
+ $("gate").textContent=opened?"Shlagbaumni yopish":"Shlagbaumni ochish";
+};
+function motion(t){
+ const dt=Math.min(.08,(t-prevTime)/1000);prevTime=t;
+ const target=opened?1.42:0;
+ arm.rotation.z+=(target-arm.rotation.z)*(reduced?1:1-Math.exp(-dt*4));
+ if(reduced)return;
+ if(weather){
+  const attr=drops.geometry.attributes.position;
+  for(let j=1;j<attr.array.length;j+=3)attr.array[j]=(attr.array[j]+22-dt*(weather===1?14:1.7))%22;
+  attr.needsUpdate=true;
+ }
+ for(const p of people){
+  if(p.o===chosen){for(const leg of p.legs)leg.rotation.x=0;continue}
+  const a=t*.00038+p.i;
+  if(p.i<6){p.o.rotation.y=Math.sin(a)*.25;continue}
+  p.o.position.z=p.z+Math.sin(a)*3;
+  p.o.rotation.y=Math.PI*(1-Math.tanh(10*Math.cos(a)))/2;
+  const swing=.38*Math.sin(t*.006+p.i)*Math.abs(Math.cos(a));
+  p.legs[0].rotation.x=swing;p.legs[1].rotation.x=-swing;
+ }
+}
 const reduced=matchMedia("(prefers-reduced-motion: reduce)").matches;
 for(const g of GARAGES){const b=document.createElement("button");b.type="button";b.textContent=g.name;b.dataset.branch=g.id;b.onclick=()=>{if(location.hash==="#"+g.id)cameraView("aerial");else location.hash=g.id};$("branches").append(b)}
 function fillUI(){
@@ -127,11 +159,11 @@ function human(member,x,z,i){
  const torso=box(.49,.62,.29,uniform,0,1.23,0,o);torso.geometry.translate(0,0,0);
  cylinder(.12,.13,.1,skin,0,1.58,0,o);const head=new T.Mesh(new T.SphereGeometry(.21,12,8),skin);head.scale.set(.80,1,.8);head.position.y=1.78;head.castShadow=true;o.add(head);
  const hair=new T.Mesh(new T.SphereGeometry(.18,10,7,0,Math.PI*2,0,Math.PI/2),mat(0x352a27));hair.position.y=1.80;o.add(hair);
- for(const side of [-1,1]){cylinder(.079,.085,.54,uniform,side*.31,1.20,.03,o).rotation.z=side*.15;cylinder(.085,.09,.65,pants,side*.13,.46,0,o);box(.20,.14,.33,shoe,side*.13,.075,.045,o)}
+ const legs=[];for(const side of [-1,1]){cylinder(.079,.085,.54,uniform,side*.31,1.20,.03,o).rotation.z=side*.15;const leg=new T.Group();leg.position.set(side*.13,.785,0);o.add(leg);legs.push(leg);cylinder(.085,.09,.65,pants,0,-.325,0,leg);box(.20,.14,.33,shoe,0,-.71,.045,leg)}
  o.scale.setScalar(.89);
  const badge=sign(member.name,2.4,.49,0,2.58,0,"#11263b",o);
  badge.material.depthWrite=false;
- register(o,member.name,member.role+" · KONSEPT demo");people.push({o,x,z,i,badge});return o
+ register(o,member.name,member.role+" · KONSEPT demo");people.push({o,x,z,i,badge,legs});return o
 }
 function building(g){
  const w=g.width,d=g.depth,steel=mat(0x405464,.37,.65),wall=mat(0x98a8ad,.72),dark=mat(0x253748,.52,.35),glass=mat(0x79a9c3,.23,.35,{transparent:true,opacity:.35,depthWrite:false});
@@ -162,7 +194,18 @@ function building(g){
  label("KATTA TURARGOH",0,park.z-park.d/2+1,16);
  // Traffic lanes and gate at front.
  for(let x=-w/2+8;x<w/2;x+=5)line(x,17,x+2.6,17,0xf0e9d1,.16);
- box(9,.25,.25,mat(0xece9dc),0,1.1,d/2+1);box(.5,1.3,.5,steel,-4.3,.65,d/2+1);sign("KIRISH",6,1.5,0,3.0,d/2-1);
+ arm=new T.Group();arm.position.set(-4.3,1.1,d/2+1);world.add(arm);
+ box(8.6,.2,.2,mat(0xeeeade),4.3,0,0,arm);
+ const red=mat(0xca3130);for(let j=.6;j<8.6;j+=1.1)box(.43,.21,.21,red,j,0,0,arm);
+ const coords=new Float32Array(1350*3);
+ for(let j=0;j<coords.length;j+=3){
+  coords[j]=(Math.random()-.5)*(w+30);coords[j+1]=Math.random()*22;
+  coords[j+2]=(Math.random()-.5)*(d+30);
+ }
+ const geo=new T.BufferGeometry();geo.setAttribute("position",new T.BufferAttribute(coords,3));
+ drops=new T.Points(geo,new T.PointsMaterial({transparent:true,opacity:.75,depthWrite:false}));
+ world.add(drops);updateWeather();
+ box(.5,1.3,.5,steel,-4.3,.65,d/2+1);sign("KIRISH",6,1.5,0,3.0,d/2-1);
  // Light pools are soft cutoffs on the ground, not extra shadow passes per car.
  const cv=document.createElement("canvas");cv.width=cv.height=128;
  const ctx=cv.getContext("2d"),fade=ctx.createRadialGradient(64,64,0,64,64,64);
@@ -188,7 +231,7 @@ function building(g){
    const {x,z}=obj.position;
    if(obj.userData.entity.detail.startsWith("Showroom"))pool(x-1.3,z-3.9,3,5,0xd3eaff);
  }
- const locations=[[o.x,o.z+3],[o.x-4,o.z+3],[o.x+4,o.z+3],[svc.x,svc.z],[svc.x+3,svc.z+2],[showroom.x,showroom.z+5],[0,park.z-3],[ch.x,ch.z]];
+ const locations=[[o.x,o.z+3],[o.x-4,o.z+3],[o.x+4,o.z+3],[svc.x,svc.z],[svc.x+3,svc.z+2],[showroom.x,showroom.z+5],[-1,4],[1,-4]];
  demoStaff(g.id).forEach((member,i)=>human(member,locations[i][0],locations[i][1],i));
  // Practical light points; limit active area lights for mobile performance.
  for(const [x,z] of [[-w*.24,-d*.23],[w*.24,-d*.23],[-w*.20,d*.23],[w*.20,d*.23]]){const l=new T.PointLight(z<0&&x<0?0xffcb95:0xcde5ff,.1,46,1.6);l.position.set(x,7.8,z);scene.add(l);lamps.push(l);box(7,.09,.30,mat(0xe0f2ff,.3,0,{emissive:0xd2e8ff,emissiveIntensity:.85}),x,7.9,z)}
@@ -253,7 +296,7 @@ function start(){
  new ResizeObserver(()=>{const el=$("scene");camera.aspect=el.clientWidth/Math.max(1,el.clientHeight);camera.updateProjectionMatrix();renderer.setSize(el.clientWidth,el.clientHeight);if(view==="aerial"&&el.clientWidth)cameraView("aerial",true)}).observe($("scene"));
  const ray=new T.Raycaster();let down=null;renderer.domElement.addEventListener("pointerdown",e=>{down=[e.clientX,e.clientY]});renderer.domElement.addEventListener("pointerup",e=>{if(!down||Math.hypot(e.clientX-down[0],e.clientY-down[1])>6)return;const r=renderer.domElement.getBoundingClientRect();ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1),camera);const hits=ray.intersectObjects(selectable,true);if(hits.length){let o=hits[0].object;while(o&&!o.userData.entity)o=o.parent;if(o)select(o.userData.entity.name,o.userData.entity.detail)}});
  renderer.domElement.addEventListener("webglcontextlost",e=>{e.preventDefault();cancelAnimationFrame(frame);$("load").hidden=false;$("load").textContent="3D grafik aloqasi uzildi. Sahifani qayta oching."});
- switchBranch(branch);const loop=t=>{frame=requestAnimationFrame(loop);if(!reduced)for(const p of people){const a=t*.00038+p.i;p.o.position.x=p.x+Math.sin(a)*.22;p.o.position.z=p.z+Math.cos(a)*.25;p.o.rotation.y=Math.sin(a)*.25}controls?.update();fly(t);
+ switchBranch(branch);const loop=t=>{frame=requestAnimationFrame(loop);motion(t);controls?.update();fly(t);
  for(const p of people){
   p.badge.visible=camera.position.distanceTo(p.o.position)<26;
   if(p.badge.visible)p.badge.quaternion.copy(p.o.quaternion).invert().multiply(camera.quaternion);
