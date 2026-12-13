@@ -98,7 +98,7 @@ const $ = id => document.getElementById(id);
 const AMP = String.fromCharCode(38);
 const ESC = { 38: AMP + 'amp;', 60: AMP + 'lt;', 62: AMP + 'gt;', 34: AMP + 'quot;', 39: AMP + '#39;' };
 const esc = s => String(s == null ? '\u2014' : s).replace(/[\u0026\u003c\u003e\u0022\u0027]/g, c => ESC[c.charCodeAt(0)]);
-const fmt = n => n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').replace(/,/g,' ');
+function fmt(n) { return n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').split(String.fromCharCode(44)).join(' '); }
 let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null, lastOk = null, map, layer, failures = 0;
 $('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat \u00b7 barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
 if (BRANCH) $('tools').querySelectorAll('button').forEach(b => { b.hidden = true; });
