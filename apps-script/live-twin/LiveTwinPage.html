@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Novacore — jonli park</title>
-<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
 <style>
 :root{color-scheme:dark;--bg:#0b111a;--card:#111b29;--line:#263345;--ink:#e9f1fb;--mut:#a7b6ca;--ok:#3ddc84;--job:#2ec5ff;--warn:#ffd23f;--bad:#ff5d7a;--off:#6b7d86;--acc:#4fd1c5}
 *{box-sizing:border-box;min-width:0}
@@ -87,10 +87,9 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);heigh
 </main>
 <div id="card" role="dialog" aria-labelledby="ct" hidden><button class="x" id="cx" aria-label="Yopish">×</button><div id="cb"></div></div>
 
-<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <script>
 {
-const ROLE = <?= JSON.stringify(role) ?>, BRANCH = <?= JSON.stringify(branch) ?>;
+const ROLE = <?!= JSON.stringify(role) ?>, BRANCH = <?!= JSON.stringify(branch) ?>;
 const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo‘lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
 const KEYS = ['line_order','line_free','offline','unknown'];
 const $ = id => document.getElementById(id);
@@ -181,14 +180,21 @@ function load() {
   }).getLiveSnapshot();
 }
 
-if (window.L) {
+// Xarita kutubxonasi asinxron yuklanadi — sekin CDN ma'lumot va ro'yxatni to'xtatib qo'ymasin
+function initMap() {
   map = L.map('map', { zoomControl: true });
   map.fitBounds([[41.375502,69.348696],[41.354011,69.230578],[41.22976,69.249284]], { padding: [60, 60] });
   L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }).addTo(map);
   layer = L.layerGroup().addTo(map);
   map.on('zoomend', drawMap);
   if (BRANCH) { const c = { SALAR:[41.375502,69.348696], OLMAZOR:[41.354011,69.230578], SERGILI:[41.22976,69.249284] }[BRANCH]; if (c) map.setView(c, 14); }
-} else { $('map').innerHTML = '<p style="padding:16px;color:#a7b6ca">Xarita yuklanmadi — ro‘yxat ishlaydi.</p>'; }
+  if (env) drawMap();
+}
+const lf = document.createElement('script');
+lf.src = 'https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js';
+lf.onload = initMap;
+lf.onerror = () => { $('map').innerHTML = '<p style="padding:16px;color:#a7b6ca">Xarita yuklanmadi — ro‘yxat ishlaydi.</p>'; };
+document.head.appendChild(lf);
 load();
 }
 </script>
