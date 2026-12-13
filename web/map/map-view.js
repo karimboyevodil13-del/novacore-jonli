@@ -162,7 +162,7 @@
       <p class="tag" style="margin:4px 0 0">${esc(b.address)} · ${b.location.verified ? "joylashuv tasdiqlangan" : "taxminiy joylashuv"}${b.location.precision === "building" ? " (bino)" : ""}</p>
       <div class="bars">${KEYS.map(k => { const n = list.filter(v => v.status === k).length; return `<div><span style="width:120px">${ST[k][0]}</span><i style="width:${n / max * 50}%;background:${ST[k][1]}"></i><b>${n}</b></div>`; }).join("")}</div>
       <button class="cardlink" id="cfilter" style="border:0">Faqat ${esc(b.name)}ni ko'rsatish</button>
-      <a class="cardlink" href="index.html" style="background:#1d4656;margin-left:6px">3D hovli</a>`;
+      <a class="cardlink" href="garage.html#${esc(b.branchId)}" style="background:#1d4656;margin-left:6px">3D garaj</a>`;
     }
     $("cbody").innerHTML = h; $("card").hidden = false;
     const f = $("cfilter"); if (f) f.onclick = () => { fBr = sel.id; chips(); stats(); };
