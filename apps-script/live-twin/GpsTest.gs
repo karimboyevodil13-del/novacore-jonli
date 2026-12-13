@@ -12,9 +12,11 @@
 function ltTestYandexGps() {
   const props = PropertiesService.getScriptProperties().getProperties();
   const names = Object.keys(props);
-  const pick = re => names.filter(n => re.test(n))[0];
-  const kPark = pick(/park/i), kClient = pick(/client/i), kKey = pick(/api.?key|x.?api|secret|token/i);
-  Logger.log('Script Properties nomlari: ' + names.join(', '));
+  // Avval aniq YANDEX_* nomlar, keyin faqat YANDEX bilan boshlanganlar ichidan qidiriladi
+  const yx = names.filter(n => /^YANDEX/i.test(n));
+  const pick = (exact, re) => names.indexOf(exact) >= 0 ? exact : yx.filter(n => re.test(n))[0];
+  const kPark = pick('YANDEX_PARK_ID', /park/i), kClient = pick('YANDEX_CLIENT_ID', /client/i), kKey = pick('YANDEX_API_KEY', /api.?key|key|token|secret/i);
+  Logger.log('YANDEX kalit nomlari: ' + yx.join(', ') + ' → park=' + kPark + ', client=' + kClient + ', key=' + kKey);
   if (!kPark || !kClient || !kKey) { Logger.log('❌ Park ID / Client ID / API key nomlari topilmadi — qaysi nom ishlatilganini ayting.'); return; }
   const park = props[kPark], headers = { 'X-Client-ID': props[kClient], 'X-API-Key': props[kKey], 'Accept-Language': 'ru' };
   const base = 'https://fleet-api.taxi.yandex.net';
