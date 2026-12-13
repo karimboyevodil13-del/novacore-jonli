@@ -55,8 +55,9 @@
 
   // dtSec — real vaqt; speedUp bilan tezlashtiriladi
   NC.Simulator.prototype.step = function (dtSec, now, budgetMs) {
-    const tf = traffic(now), budgetStart = performance.now();
+    const tf = traffic(now), budgetStart = performance.now(), isoNow = NC.isoLocal(now);
     for (const v of this.env.vehicles) {
+      if (v.position) v.telemetryTs = isoNow; // demo: hamma mashina "signal beradi" (simulyatsiya)
       if (!LINE(v.status)) continue;
       let t = this.trips.get(v.vehicleId);
       if (!t) {
@@ -69,7 +70,7 @@
         this.trips.set(v.vehicleId, t);
       }
       const segCls = t.pts[Math.min(t.seg, t.pts.length - 1)].cls;
-      const kmh = NC.roadSpeed(segCls) * tf * (.85 + ((v.vehicleId.charCodeAt(6) || 0) % 7) * .04);
+      const kmh = NC.roadSpeed(segCls) * tf * (.85 + ((v.vehicleId.charCodeAt(v.vehicleId.length - 1) || 0) % 7) * .04);
       t.s += kmh / 3.6 * dtSec * this.speedUp;
       if (t.s >= t.len) { this.arrive(v, now); continue; }
       while (t.cum[t.seg] < t.s) t.seg++;
@@ -78,7 +79,6 @@
       v.position.lon = a.lon + (b.lon - a.lon) * f;
       v.position.headingDeg = (Math.atan2((b.lon - a.lon) * Math.cos(a.lat * Math.PI / 180), b.lat - a.lat) * 180 / Math.PI + 360) % 360;
       v.position.speedKmh = Math.round(kmh);
-      v.telemetryTs = NC.isoLocal(now);
     }
   };
 

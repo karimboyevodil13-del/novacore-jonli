@@ -11,8 +11,16 @@ a{color:var(--ice)}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:flex-end;justify-content:space-between}
 .sub{margin:6px 0 0;color:var(--mut);font-size:14px}
 .demo{display:inline-block;background:var(--pink);color:#fff;font:700 12px/1 "Space Grotesk";padding:4px 7px;border-radius:6px;margin-right:6px;vertical-align:1px}
-.ctl{display:flex;gap:10px;align-items:center}
+.ctl{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .clock{font:500 20px "Space Grotesk"}
+.state{font-size:13px;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:var(--deep);white-space:nowrap;max-width:60vw;overflow:hidden;text-overflow:ellipsis}
+.state::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#8aa0ab}
+.state[data-k=ok]::before{background:#3ddc84}.state[data-k=warn]::before{background:#ffd23f}.state[data-k=bad]::before{background:var(--pink)}
+.kpi{display:flex;flex-wrap:wrap;gap:4px 18px;margin:8px auto 0;font-size:13.5px;color:var(--mut)}
+.kpi b{color:var(--ice);font-weight:600}
+.fr{display:inline-block;width:10px;height:10px;border-radius:50%;margin:0 4px 0 6px;vertical-align:-1px;border:2px solid #3ddc84}
+.fr.f{background:#3ddc84}.fr.s{background:#5f7079}.fr.o{background:transparent;border-style:dashed}
+.seg[hidden]{display:none}
 .seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
 .seg button{min-width:48px;min-height:44px;border:0;background:var(--deep);font-size:15px}
 .seg button[aria-pressed=true]{background:var(--ice);color:var(--ink);font-weight:600}
