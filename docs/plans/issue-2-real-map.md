@@ -2,7 +2,7 @@
 
 - **Ijrochi:** Claude
 - **Branch:** `claude/issue-2-real-map`
-- **Holat:** reja — direktor tasdig‘ini kutmoqda. Kod hali yozilmagan.
+- **Holat:** reja tasdiqlandi (13.12.2026), M1+M2 amalga oshirildi — PR’da.
 - **Bog‘liqlik:** #1 (data contract). #1 `web/index.html`ni o‘zgartiradi, shuning uchun bu ish **alohida fayllarda** olib boriladi va `index.html`ga faqat #1 merge bo‘lgandan keyin, alohida kichik PR bilan ulanadi.
 
 ## 1. Maqsad
@@ -128,3 +128,17 @@ Direktor xaritada pinni tasdiqlaguncha UI’da “taxminiy joylashuv” deb ko�
 - Test va natija: — (reja)
 - Bloklovchi omil / keyingi qadam: direktor javoblari (10-bo‘lim); #1 kontrakti maydon nomlari
 - Review: ChatGPT reja va #1 bilan moslikni ko‘rib chiqishi so‘raladi; kod — direktor tasdig‘idan keyin
+
+## Direktor qarorlari (13.12.2026)
+
+1. Demo — OpenStreetMap; asosiy tizim keyinchalik o‘z serverida. ✅
+2. 3 filial koordinatasi to‘g‘ri; Sergili — Ilg‘or 4A bino koordinatasi. ✅ (`verified:true`, Sergili `precision:"building"`)
+3. VPS yo‘q — bepul variant: **GitHub Pages** (main’ga merge’dan keyin yoqiladi). ✅
+4. OSM yo‘l grafini repoga qo‘shishga ruxsat. ✅
+
+## Amalga oshirishdagi farqlar
+
+- Yo‘l grafi GitHub Actions orqali yig‘iladi (`.github/workflows/build-road-graph.yml`), chunki Claude sessiyasidan Overpass’ga ulanib bo‘lmaydi. Natija: 8 412 tugun, 11 417 qirra, ~2 080 km, 1,26 MB (mahalla ko‘chalarisiz).
+- Simulyator Web Worker o‘rniga asosiy oqimda, kadrga 8 ms byudjet bilan ishlaydi — 193 mashina uchun yetarli; kerak bo‘lsa keyin Worker’ga ko‘chiriladi.
+- Leaflet 1.9.4 repoga joylandi (`web/vendor/`, BSD-2) — CDN ishlamasa ham xarita ochiladi.
+- Tile yuklanmasa, fon sifatida o‘zimizning OSM ko‘cha chizmamiz chiziladi (sxematik SVG o‘rniga) — bu yanada aniqroq.
