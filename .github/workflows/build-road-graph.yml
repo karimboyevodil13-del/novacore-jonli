@@ -2,12 +2,9 @@ name: Yo'l grafini yig'ish (OSM)
 
 # Issue #2: Toshkent yo'l grafini OpenStreetMap'dan tayyorlab, shu branchga commit qiladi.
 # Faqat ochiq OSM ma'lumoti (ODbL); hech qanday maxfiy kalit ishlatilmaydi.
+# Faqat qo'lda (Actions → Run workflow) — main'ga avtomatik commit bo'lmasin.
 on:
   workflow_dispatch:
-  push:
-    paths:
-      - tools/build-road-graph.py
-      - .github/workflows/build-road-graph.yml
 
 permissions:
   contents: write
