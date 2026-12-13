@@ -1,0 +1,26 @@
+# V2.0 ish rejasi
+
+GitHub Issues — holat va handoff uchun asosiy manba. Quyidagi rol va tartib taklif; direktor tasdiqlaydi. PR merge bo‘lmaguncha vazifa bajarilgan hisoblanmaydi.
+
+| Ustuvorlik | Issue | Yo‘nalish | Taklif etilgan ijrochi | Bog‘liqlik |
+|---|---|---|---|---|
+| P0 | [#1](../../issues/1) | Demo/live data contract | ChatGPT | — |
+| P1 | [#2](../../issues/2) | Haqiqiy xarita va marshrut | Claude | #1 |
+| P1 | [#3](../../issues/3) | Realistik 3D filiallar | Claude | #1; bir fayl bo‘lsa #2 bilan navbat |
+| P2 | [#4](../../issues/4) | Yandex/GPS/TAXI PARK OS adapter | ChatGPT | #1; ruxsatlar |
+| P2 | [#5](../../issues/5) | Direktor paneli, QA, reliz | Ikkalasi, navbatma-navbat | #1–#4 |
+
+## Handoff formati
+- Ijrochi / Issue:
+- Branch / PR / commit:
+- Tahrirlangan fayllar:
+- Test va natija:
+- Bloklovchi omil / keyingi qadam:
+- Review yoki direktor tasdig‘i kerakmi:
+
+## Reliz oldidan
+- [ ] Mock va haqiqiy data ajratilgan; stale/offline ko‘rsatiladi.
+- [ ] Filial koordinatalari va 3D manbalari tekshirilgan yoki konsept deb belgilangan.
+- [ ] Mobil/desktop va mavjud funksiyalar sinovdan o‘tgan.
+- [ ] Maxfiylik auditi va xarita/3D litsenziyasi OK.
+- [ ] Review, changelog va direktor tasdig‘i bor.
