@@ -42,12 +42,13 @@ test('court requires active owner, private file and current room session',()=>{
 });
 for(const width of [390,1440])test('room render, rotation, filter, late case and revocation at '+width,()=>{
  const nodes={},noop=()=>{},context=new Proxy({createLinearGradient:()=>({addColorStop:noop})},{get:(o,k)=>o[k]||noop});
- function el(){return {clientWidth:width,append:noop,getContext:()=>context,replaceChildren(){this.textContent=''},setAttribute:noop,showModal(){this.open=true},close(){this.open=false}}}
+ function el(){return {style:{},clientWidth:width,append:noop,getContext:()=>context,replaceChildren(){this.textContent=''},setAttribute:noop,showModal(){this.open=true},close(){this.open=false}}}
  const doc={getElementById:id=>nodes[id]??=el(),createElement:el,addEventListener:noop};
  const run={withSuccessHandler(f){this.ok=f;return this},withFailureHandler(f){this.fail=f;return this},getOperations(){this.load=this.ok;this.reject=this.fail},getPrivateCases(){this.court=this.ok}};
  vm.runInNewContext(html.split('<script>')[1].split('</script>')[0].replace('<?= pass ?>',pass),{document:doc,window:{addEventListener:noop},google:{script:{run}},setTimeout:noop,clearTimeout:noop});
  const d=setup().ctx.getOperations();d.ts=new Date().toISOString();d.rows=[{branch:'salar',shift:{cash:100,orders:3,mins:33}},{branch:'olmazor',shift:null}];
  run.load(d);a.equal(nodes.cars.textContent,2);a.equal(nodes.sum.textContent,'100');
+ nodes.pin0.onclick();a.equal(nodes.cars.textContent,1);a.equal(nodes.v1.textContent,'100');nodes.screen1.onclick();a.ok(nodes.info.open);a.match(nodes.heading.textContent,/Salar/);nodes.dismiss.onclick();a.ok(!nodes.info.open);nodes.all.onclick();a.equal(nodes.v0.textContent,2);
  nodes.right.onclick();nodes.zoom.onclick();nodes.branch.value='olmazor';nodes.branch.onchange();
  a.equal(nodes.cars.textContent,1);a.equal(nodes.sum.textContent,'—');
  nodes.law.onclick();run.reject();run.court({state:'ok',rows:[['mock']]});
