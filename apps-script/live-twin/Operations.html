@@ -29,20 +29,61 @@ dialog{background:#102030;color:inherit;border:1px solid #456277;border-radius:1
 dialog button{float:right}dialog h2{margin:10px 0 25px}
 .case{padding:14px 0;border-top:1px solid #30485c;overflow-wrap:anywhere}
 @media(max-width:780px){header{justify-content:center;font-size:13px}.wall{display:flex;overflow:auto;scroll-snap-type:x mandatory;padding:4px;gap:13px;margin-top:8px}.wall article{flex:0 0 91%;transform:none;scroll-snap-align:start}.beam{height:22px}canvas{width:100%}.tools{font-size:13px}.line{margin-top:6px;padding-top:5px}strong{font-size:28px}}
+ 
+body{background:#090f17}
+header{padding:10px 3%;font-size:14px;background:#101721}
+header b{color:#efd0a3}
+#status{font-size:13px;padding:5px}
+main{background:#090f17}
+.stage{container-type:inline-size;position:relative;width:min(100%,1800px);margin:auto;aspect-ratio:1672/941}
+.stage img{display:block;width:100%;height:100%}
+.monitor{position:absolute;top:19.85%;width:23.65%;height:25.1%;border:0;border-radius:0;background:linear-gradient(145deg,#0b213ccc,#07122633);padding:1.15cqw 1.32cqw;text-align:left;overflow:hidden;display:flex;flex-direction:column;justify-content:space-between;color:#a4e2ff;font-size:1cqw}
+.monitor:hover,.monitor:focus-visible{background:#0f2b47de;outline:2px solid currentColor}
+.monitor b{font-size:1.06em;font-weight:550;letter-spacing:.075em;text-transform:uppercase}
+.monitor b:after{content:'↗';float:right}
+.monitor b,.monitor .stack{width:100%}
+.monitor strong{font-size:2.42em;white-space:nowrap;line-height:1.1}
+.monitor small{font-size:1em;color:#c4d2df}
+#screen0{left:13.65%}#screen1{left:38.18%;color:#81f5c8}#screen2{left:62.8%;color:#ffcd87}
+.meter{display:grid;grid-template-columns:29% 1fr auto;align-items:center;gap:.6em;margin-top:.35em;font-size:.93em;color:#def0ff}
+.meter i{display:block;height:.33em;background:#27425a;border-radius:5px;overflow:hidden}
+.meter em{display:block;height:100%;background:var(--tone,#84d9ff)}
+#screen1{--tone:#81f5c8}#screen2{--tone:#ffcd87}
+.pin{position:absolute;top:55%;transform:translate(-50%,-50%);padding:.38em .85em;border-radius:2em;background:#07101ee8;border:1px solid #ffe2b6a1;color:#fff4dd;line-height:1.25;font-size:1.05cqw;box-shadow:0 3px 14px #0007}
+.pin:after{content:"";position:absolute;top:100%;left:50%;height:2.6cqw;width:1px;background:#fff1ca;box-shadow:0 0 6px #f60}
+.pin[aria-pressed=true]{color:#271908;background:#f4c989;border-color:#fff}
+#pin0{left:20%}#pin1{left:50%;top:54%}#pin2{left:71.7%}
+#modelPane{background:#101d29}
+#info{max-width:720px}
+#info .line{font-size:15px}
+#info h2{color:#e6c591}
+#info .line b{max-width:62%}
+#room .tools{margin-top:5px}
+@media(min-width:781px){.wall{display:none}}
+@media(max-width:780px){.monitor{font-size:1.15cqw}.pin{font-size:2.25cqw;padding:.55em 1em}.wall{display:grid;grid-template-columns:1fr;gap:8px;margin:8px auto}.wall article{padding:12px;cursor:pointer}.wall h2:after{content:' ↗'}header span{margin-left:6px}.tools button,.tools select{min-height:44px}}
 </style></head><body>
 <header><div><b>NOVACORE</b><span>Operativ xona</span></div><nav><span id="user"></span><button hidden id="law">Sud ishlari</button><a href="<?= parkUrl ?>" target="_top">Jonli park ↗</a></nav></header>
 <div id="status" role="status">Kirish huquqi tekshirilmoqda…</div>
 <main id="room" hidden>
-<div class="beam"></div>
+<div class="stage">
+<img alt="Operativ xona konsepti, stol atrofida to‘rtta shartli rahbar" src="data:image/webp;base64,<?!= HtmlService.createHtmlOutputFromFile('RoomPlate').getContent() ?>">
+<button class="monitor" id="screen0"><b>Avtopark</b><strong id="v0"></strong><small>Faol avtomobillar</small><span class="stack" id="bars0"></span></button>
+<button class="monitor" id="screen1"><b>Kassa · so‘m</b><strong id="v1"></strong><small>Ochiq smenalar · ITOGO</small><span class="stack" id="bars1"></span></button>
+<button class="monitor" id="screen2"><b>Smena nazorati</b><strong id="v2"></strong><small>Buyurtmalar</small><span class="stack" id="bars2"></span></button>
+<button id="pin0" class="pin">Salar</button><button id="pin1" class="pin">Olmazor</button><button id="pin2" class="pin">Sergili</button>
+</div>
+<div class="tools"><button id="all">Barcha filiallar</button><button id="toggle">3D maket</button><button id="expand">To‘liq ekran</button></div>
+<div id="caption" class="tools"></div>
 <section class="wall">
 <article><h2>Avtopark</h2><strong id="cars"></strong><small> faol mashina</small><div id="fleet"></div></article>
 <article><h2>Kassa · ochiq smenalar</h2><strong id="sum"></strong><small> so‘m</small><div id="cash"></div></article>
 <article><h2>Smena nazorati</h2><strong id="orders"></strong><small> buyurtma</small><div id="watch"></div></article>
 </section>
-<canvas width="1220" height="435" id="model" aria-label="Uchta filialning konsept maketi va to‘rtta rahbar avatari">Maketni ko‘rish uchun Canvas kerak.</canvas>
+<div id="modelPane" hidden><canvas width="1220" height="435" id="model" aria-label="Uchta filialning konsept maketi va to‘rtta rahbar avatari">Maketni ko‘rish uchun Canvas kerak.</canvas>
 <div class="tools"><button id="left" aria-label="Chapga aylantirish">↶</button><select aria-label="Filial" id="branch"><option value="">Barcha filiallar</option><option value="salar">Salar</option><option value="olmazor">Olmazor</option><option value="sergili">Sergili</option></select><button id="right" aria-label="O‘ngga aylantirish">↷</button><button id="zoom" aria-pressed="false">Yaqinlashtirish</button></div>
 <div class="tools"><small>Maket va avatarlar shartli · GPS emas</small><small>— ma’lumot to‘liq emas</small></div>
-</main>
+</div></main>
+<dialog id="info"><button id="dismiss">Yopish</button><h2 id="heading"></h2><div id="rows"></div></dialog>
 <dialog id="cases"><button id="close">Yopish</button><h2>Sud ishlari · shaxsiy</h2><div id="files"></div></dialog>
 <script>
 'use strict';
@@ -60,6 +101,71 @@ function total(rows,key){
 function current(){
  const t=Date.parse(data?.ts),age=Date.now()-t;
  return Number.isFinite(t)&&age>=0&&age<21*60000;
+}
+const keys=Object.keys(branches);
+let report=-1;
+function details(i){
+ if(!data)return;
+ report=i;
+ const id=$('branch').value;
+ $('heading').textContent=['Avtopark','Kassa · so‘m','Buyurtmalar · summa o‘zgarmagan vaqt'][i]+' / '+(branches[id]||'Barcha filiallar');
+ $('rows').replaceChildren();
+ const rows=data.rows.filter(r=>(!id||r.branch===id)&&(!i||r.shift));
+ if(!rows.length)$('rows').textContent='Ma’lumot yo‘q';
+ if(i===2)rows.sort((a,b)=>(b.shift.mins??-1)-(a.shift.mins??-1));
+ for(const r of rows){
+  const sh=r.shift;
+  line('rows',r.label+' · '+branches[r.branch],i===0?(sh?'Ochiq smena':'Ochiq smena yo‘q'):i===1?total([r],'cash'):total([r],'orders')+' ta · '+(current()&&Number.isFinite(sh.mins)?sh.mins+' daq':'—'));
+ }
+ if(!$('info').open)$('info').showModal();
+}
+function hideReport(){report=-1;$('rows').replaceChildren();if($('info').open)$('info').close()}
+$('dismiss').onclick=hideReport;$('info').oncancel=hideReport;
+function choose(id){$('branch').value=id;paint()}
+$('all').onclick=()=>choose('');
+keys.forEach((key,i)=>{
+ $('screen'+i).onclick=()=>details(i);
+ $('pin'+i).onclick=()=>choose($('branch').value===key?'':key);
+ const card=document.querySelectorAll?.('.wall article')[i];
+ if(card){
+  card.tabIndex=0;card.setAttribute('role','button');card.onclick=()=>details(i);
+  card.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();details(i)}};
+ }
+});
+$('toggle').onclick=()=>{
+ const pane=$('modelPane');pane.hidden=!pane.hidden;
+ $('toggle').textContent=pane.hidden?'3D maket':'Maketni yopish';
+ if(!pane.hidden){draw();pane.scrollIntoView?.({block:'center'})}
+};
+$('expand').hidden=!document.fullscreenEnabled;
+$('expand').onclick=async()=>{
+ try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}
+ catch{$('expand').hidden=true}
+};
+document.addEventListener('fullscreenchange',()=>{$('expand').textContent=document.fullscreenElement?'Kichraytirish':'To‘liq ekran'});
+function monitors(id){
+ $('caption').textContent=(branches[id]||'Barcha filiallar')+' · Hisobot uchun ekranni bosing';
+ $('all').setAttribute('aria-pressed',String(!id));
+ keys.forEach((k,i)=>$('pin'+i).setAttribute('aria-pressed',String(id===k)));
+ ['cars','sum','orders'].forEach((field,i)=>{
+  $('v'+i).textContent=$(field).textContent;
+  const host=$('bars'+i);host.replaceChildren();
+  const values=keys.map(k=>{
+   const rows=data.rows.filter(r=>r.branch===k&&(!i||r.shift));
+   const prop=i===1?'cash':'orders';
+   return !i?rows.length:!rows.length||rows.some(r=>!Number.isFinite(r.shift[prop]))?null:rows.reduce((s,r)=>s+r.shift[prop],0);
+  });
+  const max=Math.max(1,...values);
+  keys.forEach((k,j)=>{
+   const row=document.createElement('span'),track=document.createElement('i'),fill=document.createElement('em'),v=document.createElement('span');
+   row.className='meter';row.textContent=branches[k];
+   row.style.opacity=id&&id!==k?'.4':'1';
+   const n=values[j];fill.style.width=Math.max(0,n/max*100)+'%';
+   v.textContent=n===null?'—':n.toLocaleString('ru-RU');
+   track.append(fill);row.append(track,v);host.append(row);
+  });
+ });
+ if(report>=0)details(report);
 }
 function paint(){
  if(!data)return;
@@ -83,13 +189,14 @@ function paint(){
  $('user').textContent=data.seat.names[data.seat.index];
  $('law').hidden=!data.seat.legal||!pass;
  if($('law').hidden)clearCases();
- $('room').hidden=false;draw();
+ $('room').hidden=false;monitors(id);draw();
 }
 function clearCases(){
  caseId++;$('files').replaceChildren();if($('cases').open)$('cases').close();
 }
 function clearRoom(message){
- ++seq;clearTimeout(timer);clearTimeout(expiry);data=null;clearCases();
+ ++seq;clearTimeout(timer);clearTimeout(expiry);data=null;clearCases();hideReport();
+ for(const k of ['v0','v1','v2','bars0','bars1','bars2','caption'])$(k).replaceChildren();
  $('room').hidden=true;$('law').hidden=true;
  for(const key of ['user','cars','orders','sum','fleet','cash','watch'])$(key).replaceChildren();
  $('model').width=$('model').width;$('status').className='warn';$('status').textContent=message;
