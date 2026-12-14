@@ -15,7 +15,7 @@ const mock={
 const google={script:{run:mock}};
 document.getElementById('demoSeat').onchange=e=>{demoSeat=Number(e.target.value);clearRoom('Demo');refresh()};
 `;
-const output=template.replace('<a href="<?= parkUrl ?>" target="_top">Jonli park ↗</a>','<select id="demoSeat" aria-label="Demo rol"><option value="0">Direktor</option><option value="1">Rahbar 2</option><option value="2">Rahbar 3</option><option value="3">Rahbar 4</option></select>')
+const output=template.replace(/<\?!= HtmlService.*?\?>/,fs.readFileSync(__dirname+'/RoomPlate.html','utf8').trim()).replace('<a href="<?= parkUrl ?>" target="_top">Jonli park ↗</a>','<select id="demoSeat" aria-label="Demo rol"><option value="0">Direktor</option><option value="1">Rahbar 2</option><option value="2">Rahbar 3</option><option value="3">Rahbar 4</option></select>')
 .replace('<?= pass ?>','demo').replace('Operativ xona</span>','Operativ xona · DEMO</span>')
 .replace("'LIVE CONTROL · '+data.ts.slice(11,16)+' · Toshkent'","'DEMO · barcha ma’lumotlar sun’iy'")
 .replace("'use strict';","'use strict';"+code);
