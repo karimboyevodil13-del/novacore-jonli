@@ -91,7 +91,7 @@ main.garageOn #map,main.garageOn .note{visibility:hidden}
 <div id="garageNote" hidden>3D garaj — konsept. Mashina va odamlarning joyi shartli, GPS emas. Ro‘yxat va smena ko‘rsatkichlari — LIVE CONTROL.</div>
 <main id="workspace">
   <div class="mapbox" style="position:relative"><div id="map" style="position:absolute;inset:0"></div>
-    <div id="garageHost" hidden></div><div class="note">Nuqtalar filial atrofida — bu joylashuv emas. GPS hali ulanmagan.</div></div>
+    <div id="garageHost" hidden></div><div class="note" id="gpsnote">Zakazdagi mashinalar — haqiqiy joyida (Yandex GPS). Qolganlari filial atrofida — bu joylashuv emas.</div></div>
   <section class="side">
     <div class="tools" id="tools">
       <button data-b="" aria-pressed="true">Hammasi</button>
@@ -173,7 +173,8 @@ function freshness() {
   const a = env && env.source && env.source.ageMin;
   if (a == null) return ['offline','Ma\u2019lumot vaqti noma\u2019lum'];
   const t = env.source.dataTs.slice(11,16);
-  return a <= 20 ? ['fresh','Yandex ma\u2019lumoti '+t+' \u00b7 '+a+' daq oldin'] : a <= 45 ? ['stale','Eskirgan: '+t+' ('+a+' daq)'] : ['offline','Sinxron to\u2018xtagan: '+t+' ('+a+' daq)'];
+  const g = env.source.gps, gtxt = g && g.syncedAt ? ' \u00b7 GPS ' + g.points + ' ta, ' + g.ageMin + ' daq' : '';
+  return a <= 20 ? ['fresh','Yandex ma\u2019lumoti '+t+' \u00b7 '+a+' daq oldin' + gtxt] : a <= 45 ? ['stale','Eskirgan: '+t+' ('+a+' daq)'] : ['offline','Sinxron to\u2018xtagan: '+t+' ('+a+' daq)'];
 }
 const shown = () => env.vehicles.filter(v => (!fBr || v.branchId === fBr) && (!fSt || v.status === fSt) && match(v));
 function match(v) { const q = $('q').value.trim().toLowerCase(); if (!q) return true; return (v.label+' '+(v.shift && v.shift.driverDisplay || '')).toLowerCase().includes(q); }
@@ -200,13 +201,33 @@ function render() {
   drawMap(); if (sel) card();
 }
 
+// GPS yoshi (daqiqa): null = joylashuv yo'q. 0-5 yangi, 5-15 kulrang, 15+ server yubormaydi
+function gpsAge(v) {
+  if (!v.position || v.telemetrySource !== 'yandex' || !v.telemetryTs) return null;
+  const a = (Date.now() - Date.parse(v.telemetryTs)) / 60000;
+  return a > 15 ? null : Math.max(0, a);
+}
+function drawGps() {
+  env.vehicles.filter(v => (!fBr || v.branchId === fBr) && (!fSt || v.status === fSt)).forEach(v => {
+    const a = gpsAge(v); if (a == null) return;
+    const fresh = a <= 5, col = fresh ? ST[v.status][1] : '#5f7079';
+    const m = L.circleMarker([v.position.lat, v.position.lon], { radius: sel === v.vehicleId ? 9 : 7, color: fresh ? '#ffffff' : col, weight: 2, fillColor: col, fillOpacity: fresh ? 1 : 0.5 });
+    m.on('click', () => { sel = v.vehicleId; render(); }).bindTooltip(esc(v.label + ' \u00b7 ' + ((v.shift && v.shift.driverDisplay) || '') + ' \u00b7 GPS ' + Math.round(a) + ' daq')).addTo(layer);
+    if (fresh && v.position.headingDeg != null) {
+      const h = v.position.headingDeg * Math.PI / 180, d = 0.0009 * Math.pow(2, 13 - map.getZoom());
+      L.polyline([[v.position.lat, v.position.lon], [v.position.lat + Math.cos(h) * d, v.position.lon + Math.sin(h) * d * 1.33]], { color: '#ffffff', weight: 2, opacity: 0.8 }).addTo(layer);
+    }
+  });
+}
 function drawMap() {
   if (!map) return;
   layer.clearLayers();
+  drawGps();
   env.branches.forEach(b => {
     L.marker([b.location.lat, b.location.lon], { icon: L.divIcon({ className:'pin', html:`<div><i></i><b>${esc(b.name)}</b></div>`, iconSize:[0,0] }), title: b.name })
       .on('click', () => { if (!BRANCH) { fBr = b.branchId; syncTools(); render(); } }).addTo(layer);
-    const cars = env.vehicles.filter(v => v.branchId === b.branchId && v.shift && (!fSt || v.status === fSt));
+    const all = env.vehicles.filter(v => v.branchId === b.branchId && v.shift && (!fSt || v.status === fSt));
+    const cars = all.filter(v => gpsAge(v) == null);
     const z = map.getZoom(), R0 = 0.011 * Math.pow(2, 12 - z); // ~1 km halqa 12-zoomda, yaqinlashganda ham pindan ajralib turadi
     cars.forEach((v, i) => { // filial atrofida halqa \u2014 JOYLASHUV EMAS
       const ring = Math.floor(i / 24), a = (i % 24) / 24 * 2 * Math.PI, r = R0 * (1 + ring * .45);
@@ -223,7 +244,8 @@ function card() {
   $('cb').innerHTML = `<span style="color:${st[1]}">\u25cf</span> <span style="color:#a7b6ca;font-size:13px">${st[0]}${v.flags.includes('no_orders_30m') ? ' \u00b7 \u26a0 30+ daq zakazsiz' : ''}</span>
     <h2 id="ct">${esc(v.label)}</h2>
     <dl><dt>Haydovchi</dt><dd>${esc(s && s.driverDisplay)}</dd><dt>Model</dt><dd>${esc(v.model)}</dd><dt>MChJ</dt><dd>${esc(v.companyId)}</dd>
-    <dt>Smena</dt><dd>${esc(s && s.smena)}${s && s.start ? ' \u00b7 boshladi ' + esc(s.start) : ''}</dd><dt>Kassa</dt><dd>${s ? (s.kassaClosed === true ? 'yopildi' : s.kassaClosed === false ? 'ochiq' : '\u2014') : '\u2014'}</dd></dl>
+    <dt>Smena</dt><dd>${esc(s && s.smena)}${s && s.start ? ' \u00b7 boshladi ' + esc(s.start) : ''}</dd><dt>Kassa</dt><dd>${s ? (s.kassaClosed === true ? 'yopildi' : s.kassaClosed === false ? 'ochiq' : '\u2014') : '\u2014'}</dd>
+    <dt>Joylashuv</dt><dd>${gpsAge(v) == null ? 'GPS yo\u2018q (zakazda emas)' : 'Yandex GPS \u00b7 ' + Math.round(gpsAge(v)) + ' daq oldin' + (v.position.speedKmh != null ? ' \u00b7 ' + v.position.speedKmh + ' km/soat' : '')}</dd></dl>
     <div class="big"><div><b>${fmt(s && s.kassaUzs)}</b><span>ITOGO kassa</span></div><div><b>${s && s.orders != null ? s.orders : '\u2014'}</b><span>Zakaz</span></div><div><b>${s && s.idleMinutes != null ? s.idleMinutes + ' daq' : '\u2014'}</b><span>Summa o\u2018zgarmagan</span></div></div>
     ${hrs.length ? `<div class="bars" aria-label="Soatlik daromad">${hrs.map(h => `<div class="${h.v ? '' : 'z'}" style="height:${(h.v || 0) / max * 100}%" title="${esc(h.h)}: ${fmt(h.v)}"></div>`).join('')}</div>
       <div class="hl">${hrs.map(h => `<span>${esc(String(h.h).slice(0,2))}</span>`).join('')}</div><p style="font-size:12px;color:#a7b6ca;margin:4px 0 0">Soatlik gross, so\u2018m \u00b7 oxirgi 60 daq: ${fmt(s.last60Uzs)}</p>` : '<p style="color:#a7b6ca">Soatlik ma\u2019lumot yo\u2018q</p>'}`;
