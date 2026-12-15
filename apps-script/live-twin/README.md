@@ -12,9 +12,11 @@ Haqiqiy ma'lumot (haydovchi F.I.O, davlat raqami, kassa) **faqat Google login bi
 | ITOGO kassa, gross, zakaz, km, soatlik daromad, kassa yopilganmi | `FILIAL dd.mm.yyyy` smena jurnallari (bugun + kecha) |
 
 **Holatlar:** summa < 20 daq ichida o'zgargan → *Ishlayapti*; 20+ daq → *20+ daq o'zgarmagan*; 30+ daq → ⚠ belgisi; 240+ daq → *smena tugagan bo'lishi mumkin*; ochiq smena yo'q → *Liniyada emas*.
-**GPS yo'q:** xaritada nuqtalar filial atrofida halqa bo'lib turadi va bu ochiq yozilgan — joylashuv to'qilmaydi.
+**GPS:** Yandex nuqtasi bo‘lmasa, filial halqasi shartli. Nuqtalarni haqiqiy joy deb qabul qilmang.
 
 ## Kirish huquqi
+
+**Avval [OPERATIONS.md](OPERATIONS.md) ni o‘qing.** ROOM_SEATS bo‘lmasa rahbarlar uchun kirish yopiq. LIVE_ACCESS faollik ustuniga HA yozish kerak. LiveTwinPage bilan birga GarageScene, Operations va RoomPlate HTML shablonlarini ham qo‘shing.
 
 `LIVE_ACCESS` varag'i (LIVE CONTROL faylida): `Email | Rol | Filial | Faol | Izoh`.
 
@@ -29,7 +31,7 @@ Haqiqiy ma'lumot (haydovchi F.I.O, davlat raqami, kassa) **faqat Google login bi
 1. **script.google.com → New project**, nomi: `NOVACORE LIVE TWIN`.
 2. `Code.gs` o'rniga `LiveTwin.gs` mazmunini qo'ying. **+ → HTML** fayl yarating, nomi aynan `LiveTwinPage`, unga `LiveTwinPage.html` mazmunini qo'ying.
 3. **Project Settings → Script properties → Add**: `LIVE_CONTROL_ID` = LIVE CONTROL faylining ID'si (havoladagi `/d/` va `/edit` orasidagi qism). Yoki faqat shaxsiy loyihada `LiveTwinConfig.gs` fayli: `const LIVE_CONTROL_ID_LOCAL = '…';` (bu fayl GitHub'ga yuklanmaydi).
-   **Project Settings → "Show appsscript.json"** ni yoqib, manifestni `appsscript.json` bilan almashtiring (`spreadsheets` — Apps Script'da `openById` faqat shu ruxsat bilan ishlaydi; kod baribir faqat o'qiydi — va `userinfo.email`).
+   **Project Settings → "Show appsscript.json"** ni yoqib, manifestni `appsscript.json` bilan almashtiring (`spreadsheets` — Apps Script'da `openById` faqat shu ruxsat bilan ishlaydi; GPS sahifasi LIVE_GPS!B1 ga vaqt yozadi — va `userinfo.email`).
 4. `LIVE_ACCESS` varag'i LIVE CONTROL faylida bo'lishi kerak (bo'lmasa — `ltSetup` ni vaqtincha `spreadsheets` ruxsati bilan Run qiling). Muharrirda istalgan funksiyani (masalan `getLiveSnapshot`) bir marta Run qilib, Google ruxsatini bering.
 5. **Deploy → New deployment → Web app**: *Execute as* = **User accessing the web app**, *Who has access* = **Anyone with Google account** → Deploy. Havolani faqat ruxsatli xodimlarga yuboring.
 
@@ -47,7 +49,7 @@ Mahalliy sinov soxta (mock) varaqlar bilan o'tkazildi: rahbar / menejer (filial 
 ## GPS (Yandex, faqat zakazdagi mashinalar) — Issue #4
 
 - `apps-script/live-control/GpsSync.gs` LIVE CONTROL faylining **o'z** Apps Script loyihasiga qo'shiladi (Yandex kalitlari `YANDEX_*` Script Properties'da, frontendga hech qachon chiqmaydi).
-- `ltGpsInstall` bir marta Run qilinadi → daqiqalik trigger. Trigger Yandex'ga faqat **jonli sahifa oxirgi 5 daqiqada ochilgan** va oxirgi sinxrondan **2 daqiqa** o'tgan bo'lsa murojaat qiladi. Sahifa yopiq — so'rov yo'q (UrlFetch kvotasi ~20k/kun).
+- `ltGpsInstall` bir marta Run qilinadi → daqiqalik trigger. Trigger Yandex'ga faqat **jonli sahifa oxirgi 5 daqiqada ochilgan** va oxirgi sinxrondan **2 daqiqa** o'tgan bo'lsa murojaat qiladi. Bu shart faqat jonli sinxron uchun; soatlik tarix sinxroni sahifa yopiq bo‘lsa ham ishlaydi (UrlFetch kvotasi ~20k/kun).
 - Natija `LIVE_GPS` varag'ida (faqat shu varaqqa yoziladi). LIVE TWIN uni o'qiydi va daqiqada bir marta B1 ga "sahifa ochiq" belgisini qo'yadi.
 - Sahifa: zakazdagi mashina haqiqiy joyida; nuqta 0–5 daq yangi (oq hoshiya + yo'nalish chizig'i), 5–15 daq kulrang, 15 daqdan eski — ko'rsatilmaydi va mashina filial halqasiga qaytadi.
 - Cheklov: Yandex bo'sh turgan mashinaning joyini bermaydi; to'liq GPS uchun alohida GPS-treker kerak.

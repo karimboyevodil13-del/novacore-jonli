@@ -2,6 +2,10 @@
 
 ## [Unreleased] — V2.0
 
+### 16.12.2026 — GitHub integratsiyasi
+- #20, #21 (#4): Yandex buyurtma GPS, yo‘l tarixi, issiqlik xaritasi va kunlik hisobot.
+- #15 (#5): operativ xona, rollar, yopiq reyestr adapteri, filial nazorati. GPS vaqt chegaralari, hisobotlar va ruxsatni bekor qilish birlashtirildi. Apps Script deploy va OAuth alohida.
+
 ### 13.12.2026 — birlashtirildi (direktor tasdig'i bilan)
 - **#7 (#1)** Umumiy data contract `1.0-draft`: kanonik statuslar, demo/live ajratish, freshness, null-aware KPI (`web/data/`).
 - **#9 (#2)** Haqiqiy Toshkent xaritasi (`web/map.html`): Leaflet + OpenStreetMap, OSM yo'l grafi, ko'chalar bo'ylab DEMO harakat, fallback.
