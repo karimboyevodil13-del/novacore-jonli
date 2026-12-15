@@ -57,6 +57,33 @@ main{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(320px,1fr);heigh
 .banner[hidden]{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 [hidden]{display:none!important}
+.maptools{position:absolute;z-index:600;right:10px;top:10px;display:flex;gap:6px;align-items:center;background:#0b1421ee;border:1px solid #45586c;border-radius:10px;padding:5px 7px;font-size:12.5px}
+.maptools button{min-height:34px;padding:3px 10px;border-radius:7px;border:1px solid var(--line);background:var(--card)}
+.maptools button[aria-pressed=true]{background:#3a2a10;border-color:#ffb347;color:#ffe2b8}
+.maptools input[type=range]{width:120px;accent-color:#ffb347}
+.heatcv{position:absolute;left:0;top:0;pointer-events:none}
+.trail{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);font-size:13px}
+.trail .tr{display:flex;gap:8px;align-items:center;margin-top:6px}
+.trail .tr button{min-width:44px;min-height:36px;border-radius:8px;border:1px solid var(--line);background:var(--card)}
+.trail input[type=range]{flex:1;accent-color:var(--job)}
+.trail small{color:var(--mut)}
+#report{position:absolute;inset:0;overflow:auto;background:var(--bg);padding:14px 16px;z-index:700}
+#report h2{margin:0 0 8px;font-size:20px}
+#report .rt{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-bottom:10px}
+#report .rt button,#report .rt input{min-height:38px;border-radius:8px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:4px 12px;font-size:14px}
+#report table{width:100%;border-collapse:collapse;font-size:13.5px;margin:6px 0 14px}
+#report th,#report td{padding:7px 8px;border-bottom:1px solid #1b2738;text-align:end;white-space:nowrap}
+#report th:first-child,#report td:first-child{text-align:start}
+#report th{color:var(--mut);font-weight:600;font-size:12px}
+#report tfoot td{font-weight:700;border-top:1px solid var(--line)}
+#report .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#report .box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+#report .box h3{margin:0 0 6px;font-size:14px}
+#report ol{margin:0;padding-left:20px;font-size:13.5px}#report li{margin:3px 0}
+#report .tw{overflow-x:auto}
+@media(max-width:700px){#report .twocol{grid-template-columns:1fr}}
+main.reportOn #map,main.reportOn .note,main.reportOn .maptools{visibility:hidden}
+@media(max-width:900px){main.reportOn .mapbox{height:auto;min-height:75dvh}main.reportOn #report{position:relative;inset:auto}}
 #garageNav{display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:10px 16px;background:#101b29}
 #garageNav button{background:#17273a;border:1px solid #32485b;border-radius:8px;min-height:40px;padding:7px 12px}
 #garageNav button[aria-pressed=true]{background:#12443f;color:#c5fff6;border-color:#4fd1c5}
@@ -87,11 +114,13 @@ main.garageOn #map,main.garageOn .note{visibility:hidden}
 <button data-view="salar" disabled>Salar · 3D</button>
 <button data-view="olmazor" disabled>Olmazor · 3D</button>
 <button data-view="sergili" disabled>Sergili · 3D</button>
+<button data-act="report" aria-pressed="false">Hisobot</button>
 </nav>
 <div id="garageNote" hidden>3D garaj — konsept. Mashina va odamlarning joyi shartli, GPS emas. Ro‘yxat va smena ko‘rsatkichlari — LIVE CONTROL.</div>
 <main id="workspace">
   <div class="mapbox" style="position:relative"><div id="map" style="position:absolute;inset:0"></div>
-    <div id="garageHost" hidden></div><div class="note" id="gpsnote">Zakazdagi mashinalar — haqiqiy joyida (Yandex GPS). Qolganlari filial atrofida — bu joylashuv emas.</div></div>
+    <div id="garageHost" hidden></div><div id="report" hidden></div>
+    <div class="maptools" id="maptools"><button id="heatBtn" aria-pressed="false" title="Bugungi zakazlar olingan joylar">Issiqlik</button><span id="heatCtl" hidden><input id="heatHr" type="range" min="0" max="24" value="24" aria-label="Soat"> <b id="heatLbl">Hammasi</b></span></div><div class="note" id="gpsnote">Zakazdagi mashinalar — haqiqiy joyida (Yandex GPS). Qolganlari filial atrofida — bu joylashuv emas.</div></div>
   <section class="side">
     <div class="tools" id="tools">
       <button data-b="" aria-pressed="true">Hammasi</button>
@@ -112,11 +141,12 @@ const ROLE = <?!= JSON.stringify(role) ?>, BRANCH = <?!= JSON.stringify(branch) 
 const ST = { line_order:['Ishlayapti','#2ec5ff'], line_free:["20+ daq o'zgarmagan",'#ffd23f'], offline:['Smena tugagan bo\u2018lishi mumkin','#6b7d86'], unknown:['Liniyada emas','#3a4a5a'] };
 const KEYS = ['line_order','line_free','offline','unknown'];
 const $ = id => document.getElementById(id);
-// HTML entity'lar skript ichida yozilmaydi — HtmlService ularni ochib yuboradi
+// HTML entity'lar skript ichida yozilmaydi \u2014 HtmlService ularni ochib yuboradi
 const AMP = String.fromCharCode(38);
 const ESC = { 38: AMP + 'amp;', 60: AMP + 'lt;', 62: AMP + 'gt;', 34: AMP + 'quot;', 39: AMP + '#39;' };
 const esc = s => String(s == null ? '\u2014' : s).replace(/[\u0026\u003c\u003e\u0022\u0027]/g, c => ESC[c.charCodeAt(0)]);
 function fmt(n) { return n == null ? '\u2014' : Math.round(n).toLocaleString('ru-RU').split(String.fromCharCode(44)).join(' '); }
+let reportOn = false, trail = null, trailLayer = null, trailT = null, trailTimer = null, trailReq = 0;
 let env = null, fSt = null, fBr = BRANCH ? BRANCH.toLowerCase() : '', sel = null, lastOk = null, map, layer, failures = 0;
 $('scope').textContent = ROLE === 'rahbar' ? 'Rahbariyat \u00b7 barcha filiallar' : (BRANCH.charAt(0) + BRANCH.slice(1).toLowerCase()) + ' menejeri';
 if (BRANCH) $('tools').querySelectorAll('button').forEach(b => { b.hidden = true; });
@@ -129,11 +159,12 @@ function allowedGarage(id) {
     env.branches.some(b => b.branchId === id);
 }
 function clearSelection(){
-  sel=null; $('card').hidden=true; $('cb').replaceChildren();
+  sel=null; $('card').hidden=true; $('cb').replaceChildren(); clearTrail();
 }
 function refreshGarageNav(){
   for(const button of $('garageNav').querySelectorAll('button')){
     const id=button.dataset.view;
+    if(button.dataset.act){button.setAttribute('aria-pressed',String(reportOn));continue;}
     button.disabled=!!id && !allowedGarage(id);
     button.hidden=!!id && !!BRANCH && BRANCH.toLowerCase()!==id;
     button.setAttribute('aria-pressed',String(id===garageId));
@@ -155,6 +186,7 @@ function changeGarage(id){
     }
     garageId=id;
   }
+  if(id)showReport(false);
   host.hidden=!id; $('garageNote').hidden=!id;
   $('workspace').classList.toggle('garageOn',!!id);
   refreshGarageNav();
@@ -162,8 +194,10 @@ function changeGarage(id){
 }
 $('garageNav').addEventListener('click',e=>{
   const b=e.target.closest('button');if(!b||b.disabled)return;
+  if(b.dataset.act==='report'){ if(garageId)changeGarage(''); showReport(!reportOn); return; }
   const id=b.dataset.view;
   if(id && !allowedGarage(id))return;
+  showReport(false);
   clearSelection(); fSt=null; $('q').value='';
   if(id)fBr=id;
   changeGarage(id); syncTools(); render();
@@ -249,7 +283,173 @@ function card() {
     <div class="big"><div><b>${fmt(s && s.kassaUzs)}</b><span>ITOGO kassa</span></div><div><b>${s && s.orders != null ? s.orders : '\u2014'}</b><span>Zakaz</span></div><div><b>${s && s.idleMinutes != null ? s.idleMinutes + ' daq' : '\u2014'}</b><span>Summa o\u2018zgarmagan</span></div></div>
     ${hrs.length ? `<div class="bars" aria-label="Soatlik daromad">${hrs.map(h => `<div class="${h.v ? '' : 'z'}" style="height:${(h.v || 0) / max * 100}%" title="${esc(h.h)}: ${fmt(h.v)}"></div>`).join('')}</div>
       <div class="hl">${hrs.map(h => `<span>${esc(String(h.h).slice(0,2))}</span>`).join('')}</div><p style="font-size:12px;color:#a7b6ca;margin:4px 0 0">Soatlik gross, so\u2018m \u00b7 oxirgi 60 daq: ${fmt(s.last60Uzs)}</p>` : '<p style="color:#a7b6ca">Soatlik ma\u2019lumot yo\u2018q</p>'}`;
+  $('cb').insertAdjacentHTML('beforeend', '<div class="trail" id="trail"></div>');
   $('card').hidden = false;
+  ensureTrail(v);
+}
+
+
+/* ---------------- Yo'l izi: tanlangan mashinaning bugungi zakazlari ---------------- */
+const trailCache = {};
+function clearTrail(){
+  trail = null; trailT = null; trailReq++;
+  if (trailTimer) { clearInterval(trailTimer); trailTimer = null; }
+  if (trailLayer) trailLayer.clearLayers();
+}
+function ensureTrail(v){
+  const c = trailCache[v.vehicleId];
+  if (trail && trail.vehicleId === v.vehicleId) { trailPanel(); return; }
+  if (c && Date.now() - c.at < 120000) { setTrail(c.data); return; }
+  const my = ++trailReq;
+  if ($('trail')) $('trail').innerHTML = '<small>Bugungi yo\u2018l yuklanmoqda\u2026</small>';
+  google.script.run.withSuccessHandler(json => {
+    if (my !== trailReq || sel !== v.vehicleId) return;
+    const d = JSON.parse(json); trailCache[v.vehicleId] = { at: Date.now(), data: d }; setTrail(d);
+  }).withFailureHandler(err => {
+    if (/AUTH_FAILED/.test(String(err && err.message || err))) { denyAccess(); return; }
+    if (my === trailReq && $('trail')) $('trail').innerHTML = '<small>Yo\u2018l izi olinmadi</small>';
+  }).getCarTrail(v.vehicleId);
+}
+function trailSpan(){
+  let a = Infinity, b = -Infinity;
+  trail.trips.forEach(t => t.pts.forEach(p => { if (p[2] != null) { a = Math.min(a, p[2]); b = Math.max(b, p[2]); } }));
+  return a === Infinity ? null : [a, b];
+}
+function setTrail(d){
+  trail = d; const sp = trailSpan(); trailT = sp ? sp[1] : null;
+  trailPanel(); drawTrail();
+}
+function hm(ms){ const d = new Date(ms); return String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0'); }
+function trailPanel(){
+  const el = $('trail'); if (!el || !trail) return;
+  const n = trail.trips.length, withPts = trail.trips.filter(t => t.pts.length > 1).length, sp = trailSpan();
+  if (!n) { el.innerHTML = '<b>Bugungi yo\u2018l</b><br><small>Bugun GPS bilan yozilgan zakaz yo\u2018q.</small>'; return; }
+  let km = 0;
+  trail.trips.forEach(t => { for (let i = 1; i < t.pts.length; i++) km += dist(t.pts[i-1], t.pts[i]); });
+  el.innerHTML = `<b>Bugungi yo\u2018l</b> \u00b7 ${n} zakaz \u00b7 ~${km.toFixed(1)} km<br><small>${withPts < n ? (n - withPts) + ' ta zakazning yo\u2018li hali yozilmagan. ' : ''}Chiziq \u2014 Yandex GPS bo\u2018yicha zakaz yo\u2018li (zakazdan tashqari harakat ko\u2018rinmaydi).</small>` +
+    (sp ? `<div class="tr"><button id="trPlay" aria-label="Qayta o\u2018ynatish">\u25b6</button><input id="trT" type="range" min="${sp[0]}" max="${sp[1]}" step="10000" value="${trailT}" aria-label="Vaqt"><b id="trL">${hm(trailT)}</b></div>` : '');
+  if (!sp) return;
+  $('trT').oninput = e => { stopPlay(); trailT = Number(e.target.value); $('trL').textContent = hm(trailT); drawTrail(); };
+  $('trPlay').onclick = () => {
+    if (trailTimer) { stopPlay(); return; }
+    if (trailT >= sp[1]) trailT = sp[0];
+    const step = Math.max(10000, (sp[1] - sp[0]) / 300);
+    $('trPlay').textContent = '\u23f8';
+    trailTimer = setInterval(() => {
+      trailT = Math.min(sp[1], trailT + step);
+      if ($('trT')) { $('trT').value = trailT; $('trL').textContent = hm(trailT); }
+      drawTrail();
+      if (trailT >= sp[1]) stopPlay();
+    }, 60);
+  };
+}
+function stopPlay(){ if (trailTimer) { clearInterval(trailTimer); trailTimer = null; } if ($('trPlay')) $('trPlay').textContent = '\u25b6'; }
+function dist(a, b){ const k = Math.PI / 180, x = (b[1]-a[1]) * k * Math.cos((a[0]+b[0]) / 2 * k), y = (b[0]-a[0]) * k; return Math.sqrt(x*x + y*y) * 6371; }
+function drawTrail(){
+  if (!trailLayer || !trail) return;
+  trailLayer.clearLayers();
+  let head = null; const all = [];
+  trail.trips.forEach((t, i) => {
+    if (t.pick) L.circleMarker(t.pick, { radius: 4, color: '#ffffff', weight: 1, fillColor: '#ffb347', fillOpacity: 1 }).bindTooltip((i + 1) + '-zakaz: mijoz olingan joy').addTo(trailLayer);
+    if (t.pts.length < 2) return;
+    const ll = t.pts.map(p => [p[0], p[1]]); all.push(...ll);
+    L.polyline(ll, { color: '#2ec5ff', weight: 3, opacity: 0.25 }).addTo(trailLayer);
+    const done = t.pts.filter(p => trailT == null || p[2] == null || p[2] <= trailT);
+    if (done.length > 1) L.polyline(done.map(p => [p[0], p[1]]), { color: '#2ec5ff', weight: 4, opacity: 0.95 }).addTo(trailLayer);
+    if (done.length && (head == null || (done[done.length-1][2] || 0) >= (head[2] || 0))) head = done[done.length - 1];
+  });
+  if (head) L.circleMarker([head[0], head[1]], { radius: 8, color: '#ffffff', weight: 2, fillColor: '#2ec5ff', fillOpacity: 1 }).bindTooltip('Yo\u2018l izi \u00b7 ' + (head[2] ? hm(head[2]) : '')).addTo(trailLayer);
+  if (all.length && !trail.fitted) { trail.fitted = true; map.fitBounds(L.latLngBounds(all), { padding: [40, 40], maxZoom: 15 }); }
+}
+
+/* ---------------- Issiqlik xaritasi: bugungi zakazlar olingan joylar ---------------- */
+let heatOn = false, heatData = null, heatCv = null, heatAt = 0, heatPal = null;
+function heatOff(){ heatOn = false; $('heatBtn').setAttribute('aria-pressed','false'); $('heatCtl').hidden = true; if (heatCv) heatCv.hidden = true; }
+function initHeat(){
+  heatCv = document.createElement('canvas'); heatCv.className = 'heatcv'; heatCv.hidden = true;
+  map.getPanes().overlayPane.appendChild(heatCv);
+  map.on('moveend zoomend resize', drawHeat);
+  map.on('zoomstart', () => { if (heatCv) heatCv.style.visibility = 'hidden'; });
+  const g = document.createElement('canvas'); g.width = 256; g.height = 1; const x = g.getContext('2d');
+  const gr = x.createLinearGradient(0, 0, 256, 0);
+  [[0,'rgba(0,0,255,0)'],[0.25,'#1e6bff'],[0.45,'#00e5ff'],[0.6,'#3ddc84'],[0.78,'#ffd23f'],[1,'#ff3b30']].forEach(s => gr.addColorStop(s[0], s[1]));
+  x.fillStyle = gr; x.fillRect(0, 0, 256, 1); heatPal = x.getImageData(0, 0, 256, 1).data;
+}
+function loadHeat(){
+  $('heatLbl').textContent = 'yuklanmoqda\u2026';
+  google.script.run.withSuccessHandler(json => { heatData = JSON.parse(json); heatAt = Date.now(); heatLabel(); drawHeat(); })
+    .withFailureHandler(err => { if (/AUTH_FAILED/.test(String(err && err.message || err))) { denyAccess(); return; } $('heatLbl').textContent = 'olinmadi'; })
+    .getHeat();
+}
+function heatPts(){
+  const h = Number($('heatHr').value);
+  return heatData ? heatData.points.filter(p => h === 24 || p[2] === h) : [];
+}
+function heatLabel(){
+  const h = Number($('heatHr').value), n = heatPts().length;
+  $('heatLbl').textContent = (h === 24 ? 'Hammasi' : String(h).padStart(2,'0') + ':00') + ' \u00b7 ' + n + ' zakaz';
+}
+function drawHeat(){
+  if (!heatCv || !map) return;
+  heatCv.style.visibility = '';
+  if (!heatOn || !heatData) { heatCv.hidden = true; return; }
+  heatCv.hidden = false;
+  const size = map.getSize(), r = Math.max(10, Math.min(40, 6 * Math.pow(1.5, map.getZoom() - 11)));
+  heatCv.width = size.x; heatCv.height = size.y;
+  L.DomUtil.setPosition(heatCv, map.containerPointToLayerPoint([0, 0]));
+  const c = heatCv.getContext('2d'), pts = heatPts();
+  if (!pts.length) return;
+  const stamp = document.createElement('canvas'); stamp.width = stamp.height = r * 2; const sx = stamp.getContext('2d');
+  const rg = sx.createRadialGradient(r, r, 0, r, r, r); rg.addColorStop(0, 'rgba(0,0,0,1)'); rg.addColorStop(1, 'rgba(0,0,0,0)');
+  sx.fillStyle = rg; sx.fillRect(0, 0, r * 2, r * 2);
+  const a = Math.min(0.6, Math.max(0.08, 6 / Math.sqrt(pts.length)));
+  c.globalAlpha = a;
+  pts.forEach(p => { const q = map.latLngToContainerPoint([p[0], p[1]]); if (q.x > -r && q.y > -r && q.x < size.x + r && q.y < size.y + r) c.drawImage(stamp, q.x - r, q.y - r); });
+  const img = c.getImageData(0, 0, size.x, size.y), d = img.data;
+  for (let i = 3; i < d.length; i += 4) { const v = d[i]; if (!v) continue; const j = v * 4; d[i-3] = heatPal[j]; d[i-2] = heatPal[j+1]; d[i-1] = heatPal[j+2]; d[i] = Math.min(230, 40 + v); }
+  c.putImageData(img, 0, 0);
+}
+$('heatBtn').onclick = () => {
+  if (!map) return;
+  heatOn = !heatOn; $('heatBtn').setAttribute('aria-pressed', String(heatOn)); $('heatCtl').hidden = !heatOn;
+  if (heatOn && (!heatData || Date.now() - heatAt > 120000)) loadHeat(); else { if (heatData) heatLabel(); drawHeat(); }
+};
+$('heatHr').oninput = () => { heatLabel(); drawHeat(); };
+
+/* ---------------- Kunlik hisobot (smena jurnallaridan) ---------------- */
+const BN = { SALAR:'Salar', OLMAZOR:'Olmazor', SERGILI:'Sergili' };
+function ymd(d){ return d.getFullYear() + '-' + String(d.getMonth()+1).padStart(2,'0') + '-' + String(d.getDate()).padStart(2,'0'); }
+function showReport(on){
+  reportOn = !!on; $('report').hidden = !reportOn; $('workspace').classList.toggle('reportOn', reportOn);
+  refreshGarageNav();
+  if (reportOn && !$('report').dataset.ready) { $('report').dataset.ready = '1'; loadReport(ymd(new Date(Date.now() - 864e5))); }
+  if (!reportOn && map) requestAnimationFrame(() => map.invalidateSize());
+}
+function loadReport(day){
+  const today = ymd(new Date()), min = ymd(new Date(Date.now() - 61 * 864e5));
+  $('report').innerHTML = `<h2>Kunlik hisobot</h2><div class="rt"><button data-d="${ymd(new Date(Date.now() - 864e5))}">Kecha</button><button data-d="${today}">Bugun (hozircha)</button><input type="date" id="repDate" value="${day}" min="${min}" max="${today}" aria-label="Sana"></div><div id="repBody"><p style="color:#a7b6ca">Yuklanmoqda\u2026</p></div>`;
+  $('report').querySelectorAll('button[data-d]').forEach(b => b.onclick = () => loadReport(b.dataset.d));
+  $('repDate').onchange = e => { if (e.target.value) loadReport(e.target.value); };
+  google.script.run.withSuccessHandler(json => { if ($('repDate') && $('repDate').value === day) reportBody(JSON.parse(json)); })
+    .withFailureHandler(err => { const m = String(err && err.message || err); if (/AUTH_FAILED/.test(m)) { denyAccess(); return; } if ($('repBody')) $('repBody').innerHTML = '<p style="color:#ff8fa3">' + esc(m) + '</p>'; })
+    .getDayReport(day);
+}
+function reportBody(r){
+  const cell = x => x == null || x.v == null ? '\u2014' : fmt(x.v) + (x.k < x.t ? ' <small style="color:#ffd23f">(' + x.k + '/' + x.t + ')</small>' : '');
+  const found = r.branches.filter(b => b.found);
+  const tot = key => { const xs = found.map(b => b[key]); if (!xs.length || xs.some(x => x.v == null || x.k < x.t)) return null; return { v: xs.reduce((a, x) => a + x.v, 0), k: 1, t: 1 }; };
+  const rows = r.branches.map(b => b.found ?
+    `<tr><td>${esc(BN[b.branch] || b.branch)}</td><td>${b.shifts}</td><td>${cell(b.itogo)}</td><td>${cell(b.gross)}</td><td>${cell(b.orders)}</td><td>${cell(b.km)}</td><td>${b.kassaClosed}/${b.shifts}</td><td>${b.zeroOrders}</td></tr>` :
+    `<tr><td>${esc(BN[b.branch] || b.branch)}</td><td colspan="7" style="text-align:start;color:#a7b6ca">${esc(r.label)} jurnali topilmadi</td></tr>`).join('');
+  const hourly = {}; found.forEach(b => b.hourly.forEach(x => { hourly[x.h] = (hourly[x.h] || 0) + x.v; }));
+  const hk = Object.keys(hourly).sort(), mx = Math.max(1, ...hk.map(h => hourly[h]));
+  const li = a => a.length ? '<ol>' + a.map(x => `<li><b>${esc(x.driver)}</b> \u00b7 ${esc(BN[x.branch] || x.branch)} \u00b7 ${fmt(x.itogo)} so\u2018m \u00b7 ${x.orders != null ? x.orders : '\u2014'} zakaz</li>`).join('') + '</ol>' : '<p style="color:#a7b6ca">Ma\u2019lumot yo\u2018q</p>';
+  $('repBody').innerHTML = `<p style="color:#a7b6ca;margin:0 0 6px">${esc(r.label)}${r.partial ? ' \u00b7 kun tugamagan, raqamlar o\u2018zgaradi' : ''} \u00b7 manba: smena jurnallari</p>
+    <div class="tw"><table><thead><tr><th>Filial</th><th>Smena</th><th>ITOGO kassa</th><th>Gross</th><th>Zakaz</th><th>Km</th><th>Kassa yopilgan</th><th>0 zakazli</th></tr></thead><tbody>${rows}</tbody>
+    ${found.length > 1 ? `<tfoot><tr><td>Jami${found.length < r.branches.length ? ' (jurnali bor filiallar)' : ''}</td><td>${found.reduce((a, b) => a + b.shifts, 0)}</td><td>${cell(tot('itogo'))}</td><td>${cell(tot('gross'))}</td><td>${cell(tot('orders'))}</td><td>${cell(tot('km'))}</td><td>${found.reduce((a, b) => a + b.kassaClosed, 0)}/${found.reduce((a, b) => a + b.shifts, 0)}</td><td>${found.reduce((a, b) => a + b.zeroOrders, 0)}</td></tr></tfoot>` : ''}</table></div>
+    ${hk.length ? `<div class="box" style="margin-bottom:14px"><h3>Soatlik gross (barcha filiallar)</h3><div class="bars">${hk.map(h => `<div style="height:${hourly[h] / mx * 100}%" title="${esc(h)}: ${fmt(hourly[h])}"></div>`).join('')}</div><div class="hl">${hk.map(h => `<span>${esc(String(h).slice(0,2))}</span>`).join('')}</div></div>` : ''}
+    <div class="twocol"><div class="box"><h3>TOP-5 haydovchi (ITOGO)</h3>${li(r.top)}</div><div class="box"><h3>Eng past 5 (ITOGO)</h3>${li(r.low)}</div></div>
+    <p style="font-size:12px;color:#a7b6ca">"\u2014" yoki (n/m) \u2014 jurnalda ba\u2019zi qatorlar to\u2018ldirilmagan; noma\u2019lum qiymat 0 deb hisoblanmaydi.</p>`;
 }
 
 function syncTools() { $('tools').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', b.dataset.b === fBr)); }
@@ -260,10 +460,10 @@ $('tools').addEventListener('click', e => { const b = e.target.closest('button')
 $('q').addEventListener('input', render);
 $('stats').addEventListener('click', e => { const b = e.target.closest('button.st'); if (!b) return; const s = b.dataset.s || null; fSt = fSt === s ? null : s; render(); });
 $('list').addEventListener('click', e => { const b = e.target.closest('.car'); if (!b) return; sel = b.dataset.id; render(); });
-$('cx').onclick = () => { sel = null; $('card').hidden = true; render(); };
-addEventListener('keydown', e => { if (e.key === 'Escape') { sel = null; $('card').hidden = true; } });
+$('cx').onclick = () => { clearSelection(); render(); };
+addEventListener('keydown', e => { if (e.key === 'Escape') { clearSelection(); } });
 
-function denyAccess(){ env = null; clearSelection(); changeGarage(''); $('q').value=''; $('fresh').textContent='Ruxsat yo‘q'; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
+function denyAccess(){ env = null; clearSelection(); showReport(false); heatOff(); changeGarage(''); $('q').value=''; $('fresh').textContent='Ruxsat yo\u2018q'; $('list').innerHTML = ''; $('stats').innerHTML = ''; $('kpi').innerHTML = ''; if (layer) layer.clearLayers();
       $('banner').textContent = 'Ruxsat bekor qilingan \u2014 ma\u2019lumot yashirildi. Sahifani qayta oching yoki rahbariyatga murojaat qiling.'; $('banner').hidden = false; return; }
 function load() {
   google.script.run.withSuccessHandler(json => {
@@ -281,7 +481,7 @@ function load() {
   }).getLiveSnapshot();
 }
 
-/* Eslatma: skript ichida qo'sh-slash (protokol) yozilmaydi — HtmlService uni izoh deb kesib tashlaydi. */
+/* Eslatma: skript ichida qo'sh-slash (protokol) yozilmaydi \u2014 HtmlService uni izoh deb kesib tashlaydi. */
 const WEB = 'https:' + String.fromCharCode(47, 47);
 // Xarita kutubxonasi asinxron yuklanadi \u2014 sekin CDN ma'lumot va ro'yxatni to'xtatib qo'ymasin
 function initMap() {
@@ -289,7 +489,10 @@ function initMap() {
   map.fitBounds([[41.375502,69.348696],[41.354011,69.230578],[41.22976,69.249284]], { padding: [60, 60] });
   L.tileLayer(WEB + 'tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '\u00a9 OpenStreetMap' }).addTo(map);
   layer = L.layerGroup().addTo(map);
+  trailLayer = L.layerGroup().addTo(map);
   map.on('zoomend', drawMap);
+  initHeat();
+  if (trail) drawTrail();
   if (BRANCH) { const c = { SALAR:[41.375502,69.348696], OLMAZOR:[41.354011,69.230578], SERGILI:[41.22976,69.249284] }[BRANCH]; if (c) map.setView(c, 14); }
   if (env) drawMap();
 }

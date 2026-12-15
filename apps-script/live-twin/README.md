@@ -52,3 +52,11 @@ Mahalliy sinov soxta (mock) varaqlar bilan o'tkazildi: rahbar / menejer (filial 
 - Sahifa: zakazdagi mashina haqiqiy joyida; nuqta 0–5 daq yangi (oq hoshiya + yo'nalish chizig'i), 5–15 daq kulrang, 15 daqdan eski — ko'rsatilmaydi va mashina filial halqasiga qaytadi.
 - Cheklov: Yandex bo'sh turgan mashinaning joyini bermaydi; to'liq GPS uchun alohida GPS-treker kerak.
 - O'chirish: `ltGpsUninstall`.
+
+## Yo'l izi, issiqlik xaritasi, kunlik hisobot (Issue #4 davomi)
+
+- **LIVE_TRACKS** (`GpsSync.gs` yozadi): har bir zakaz — olingan joy, bron vaqti, soddalashtirilgan yo'l (≤400 nuqta). Faol zakazlar sahifa ochiq bo'lganda (2 daqiqada), tugagan zakazlar har soatda `ltGpsBackfill` bilan yoziladi (sahifa yopiq bo'lsa ham — kunlik yo'l to'liq bo'lishi uchun). Bugun + kecha saqlanadi.
+- **Yo'l izi**: mashinani bosing → kartochkada "Bugungi yo'l": zakaz yo'llari, mijoz olingan joylar, ▶ qayta o'ynatish va vaqt sirpang'ichi. Faqat zakaz paytidagi harakat (Yandex shuni beradi). Zakaz ID sahifaga chiqmaydi.
+- **Issiqlik**: xaritadagi "Issiqlik" tugmasi — bugungi zakazlar olingan joylar, soat sirpang'ichi (Hammasi / 00…23). Menejer faqat o'z filiali mashinalarini ko'radi.
+- **Hisobot**: "Hisobot" tugmasi — kecha (sukut), bugun yoki oxirgi 62 kundan istalgan sana. Filial bo'yicha smena, ITOGO, gross, zakaz, km, kassa yopilgan, 0 zakazli smenalar; soatlik gross; TOP-5 va eng past 5. Manba — smena jurnallari; to'liq bo'lmagan qiymat 0 deb hisoblanmaydi.
+- Kvota: tugagan zakazlar ~10–40 so'rov/soat (~200–700/kun) + sahifa ochiq paytdagi GPS.
