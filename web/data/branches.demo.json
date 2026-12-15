@@ -1,0 +1,11 @@
+{
+  "note": "Filial koordinatalari direktor tomonidan 13.12.2026 tasdiqlangan. Sergili — Ilg'or 4A bino koordinatasi.",
+  "branches": [
+    {"branchId":"salar","name":"Salar","address":"Universitet ko'chasi, 71A","location":{"lat":41.375502,"lon":69.348696,"verified":true},
+     "shiftGroups":[{"groupId":"salar-04","starts":["04:00","16:00"]},{"groupId":"salar-11","starts":["11:00","23:00"]}]},
+    {"branchId":"olmazor","name":"Olmazor","address":"G'alaba ko'chasi, 1A","location":{"lat":41.354011,"lon":69.230578,"verified":true},
+     "shiftGroups":[{"groupId":"olmazor-04","starts":["04:00","16:00"]}]},
+    {"branchId":"sergili","name":"Sergili","address":"Ilg'or ko'chasi, 4A","location":{"lat":41.22976,"lon":69.249284,"verified":true,"precision":"building"},
+     "shiftGroups":[{"groupId":"sergili-11","starts":["11:00","23:00"]}]}
+  ]
+}

@@ -54,3 +54,11 @@ for(const width of [390,1440])test('room render, rotation, filter, late case and
  nodes.law.onclick();run.reject();run.court({state:'ok',rows:[['mock']]});
  a.ok(nodes.room.hidden);a.equal(nodes.files.textContent,'');a.ok(!nodes.cases.open);
 });
+test('Tashkent before noon: today is accepted; tomorrow and invalid calendar dates rejected',()=>{
+ const {ctx}=setup(),RealDate=Date;
+ ctx.Date=class extends RealDate{constructor(...args){super(...(args.length?args:['2026-12-15T20:10:00Z']))}};
+ ctx.Utilities={parseDate:s=>new RealDate(s.slice(0,10)+'T12:00:00+05:00'),formatDate:d=>new RealDate(+d+18000000).toISOString().slice(0,10)};
+ ctx.CacheService.getScriptCache=()=>({get:key=>key});
+ a.equal(ctx.getDayReport('2026-12-16'),'lt:rep:ALL:2026-12-16');
+ for(const day of ['2026-12-17','2026-11-31','2020-01-01'])a.throws(()=>ctx.getDayReport(day),/Sana/);
+});

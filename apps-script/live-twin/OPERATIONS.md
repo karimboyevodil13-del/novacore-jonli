@@ -1,6 +1,6 @@
 # Operativ xona — yopiq sinov
 
-Bu #15 ustidagi o‘zgarish. Ishlayotgan deploymentni almashtirmang. Faqat admin boshqaradigan alohida Apps Script test nusxasi va sun’iy ma’lumotli fayllar bilan boshlang. LiveTwin.gs, LiveTwinPage.html, GarageScene.html va Operations.html birga kerak. Google sign-in, execute as user accessing the app. Ommaviy demo uchun jonli varaqni ishlatmang.
+Bu #15 ustidagi o‘zgarish. Ishlayotgan deploymentni almashtirmang. Faqat admin boshqaradigan alohida Apps Script test nusxasi va sun’iy ma’lumotli fayllar bilan boshlang. LiveTwin.gs, LiveTwinPage.html, GarageScene.html Operations.html va RoomPlate.html birga kerak. Google sign-in, execute as user accessing the app. Ommaviy demo uchun jonli varaqni ishlatmang.
 
 ## Kirish
 

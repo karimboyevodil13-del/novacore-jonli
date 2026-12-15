@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Novacore — Toshkent xaritasi (demo)</title>
+<meta name="claude:search" content="Taksi park jonli xaritasi: Toshkentning haqiqiy OpenStreetMap kartasida uch filial va ko'chalar bo'ylab yurayotgan demo mashinalar. Holat va filial bo'yicha filtr, mashina va ofis kartalari, tezlashtirish tugmasi. To'q fonli dispetcher paneli, sintetik ma'lumot.">
+<link rel="stylesheet" href="vendor/leaflet-1.9.4/leaflet.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="map/map.css">
+<link rel="stylesheet" href="visual/command-center.css">
+</head>
+<body>
+<header class="top">
+  <div class="wrap row">
+    <div>
+      <h1>Novacore — Toshkent xaritasi</h1>
+      <p class="sub" id="sub"><span class="demo">DEMO</span> Sintetik ma'lumot. Mashinalar ko'chalar bo'ylab sun'iy marshrutda yuradi — bu GPS emas.</p>
+    </div>
+    <div class="ctl">
+      <span class="state" id="state" role="status" aria-live="polite"></span>
+      <span class="clock" id="clock"></span>
+      <div class="seg" role="group" aria-label="Simulyatsiya tezligi" id="speed">
+        <button data-x="1" aria-pressed="false">1×</button>
+        <button data-x="10" aria-pressed="true">10×</button>
+        <button data-x="60" aria-pressed="false">60×</button>
+      </div>
+    </div>
+  </div>
+  <div class="wrap stats" id="stats" aria-label="Holat bo'yicha filtr"></div>
+  <p class="wrap kpi" id="kpi" aria-live="polite"></p>
+</header>
+
+<main class="mapwrap">
+  <div id="map" aria-label="Toshkent xaritasi, filiallar va demo mashinalar"></div>
+  <div class="chips" id="chips" aria-label="Filial filtri"></div>
+  <div class="banner" id="banner" hidden></div>
+  <div class="loading" id="loading">Xarita yuklanmoqda…</div>
+</main>
+
+<footer class="wrap foot">
+  <p>Xarita va ko'chalar: © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> mualliflari (ODbL). Filial joylashuvi direktor tomonidan tasdiqlangan; Sergili — bino koordinatasi.
+  <a href="index.html">3D hovli va asosiy demo →</a></p>
+</footer>
+
+<div id="card" role="dialog" aria-modal="false" aria-labelledby="ctitle" hidden>
+  <button class="x" id="cx" aria-label="Yopish">×</button>
+  <div id="cbody"></div>
+</div>
+
+<script src="vendor/leaflet-1.9.4/leaflet.js"></script>
+<script src="map/demo-fleet.js"></script>
+<script src="map/road-graph.js"></script>
+<script src="map/sim.js"></script>
+<script type="module">import * as F from "./map/fleet-client.mjs"; import * as V from "./visual/map-quality.mjs"; const N = (window.NC = window.NC || {}); N.fleet = F; N.visual = V; document.dispatchEvent(new Event("nc-fleet"));</script>
+<script src="map/map-view.js"></script>
+</body>
+</html>

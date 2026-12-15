@@ -1,0 +1,30 @@
+name: Yo'l grafini yig'ish (OSM)
+
+# Issue #2: Toshkent yo'l grafini OpenStreetMap'dan tayyorlab, shu branchga commit qiladi.
+# Faqat ochiq OSM ma'lumoti (ODbL); hech qanday maxfiy kalit ishlatilmaydi.
+# Faqat qo'lda (Actions → Run workflow) — main'ga avtomatik commit bo'lmasin.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Grafni yig'ish
+        run: python tools/build-road-graph.py --out web/data/roads-tashkent.demo.json
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add web/data/roads-tashkent.demo.json
+          if git diff --cached --quiet; then echo "o'zgarish yo'q"; exit 0; fi
+          git commit -m "data(map): OSM yo'l grafi yangilandi (#2)"
+          git push

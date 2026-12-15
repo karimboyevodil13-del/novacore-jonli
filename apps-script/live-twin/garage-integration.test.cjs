@@ -7,7 +7,7 @@ function setup(branch=''){
  function el(){return {value:'',style:{},dataset:{},classList:{toggle(){}},setAttribute(k,v){this[k]=v},appendChild(){},append(x){this.child=x},replaceChildren(){this.child=null;this.innerHTML=''},querySelectorAll(){return []},addEventListener(k,f){this[k]=f}}}
  const doc={getElementById(id){return nodes[id]??=el()},createElement:el,head:el()};
  doc.getElementById('garageNav').querySelectorAll=()=>buttons;
- const run={withSuccessHandler(f){this.ok=f;return this},withFailureHandler(f){this.fail=f;return this},getLiveSnapshot(){}};
+ const run={withSuccessHandler(f){this.ok=f;return this},withFailureHandler(f){this.fail=f;return this},getLiveSnapshot(){this.snapshot=this.ok},getDayReport(day){this.day=day;this.reply=this.ok}};
  const src=html.split('<script>').at(-1).split('</script>')[0]
  .replace(/<\?!= JSON.stringify\(role\) \?>/,JSON.stringify(branch?'menejer':'rahbar'))
  .replace(/<\?!= JSON.stringify\(branch\) \?>/,JSON.stringify(branch))
@@ -60,12 +60,31 @@ test('stale and missing money are not current alerts or zero revenue',()=>{
  assert.match(nodes.branchKPIs.innerHTML,/<b>—<\/b>/);
  assert.doesNotMatch(nodes.leaders.innerHTML,/test-salar/);
 });
-test('GPS requires fresh, plausible coordinates and explicit gps source',()=>{
- const api={};vm.runInNewContext(html.slice(html.indexOf('function gpsPoint('),html.indexOf('function directorReport(')),api);
+test('GPS clocks: tracker 1/5, Yandex 5/15, invalid points rejected',()=>{
+ const api={};vm.runInNewContext(html.slice(html.indexOf('function gpsAge('),html.indexOf('function directorReport(')),api);
  const now=Date.now(),v={telemetrySource:'gps',position:{lat:41,lon:69},telemetryTs:new Date(now).toISOString()};
- assert.deepEqual(Array.from(api.gpsPoint(v,now)),[41,69]);
- for(const change of [{position:{lat:91,lon:69}},{telemetrySource:'demo'},{telemetryTs:null}])assert.equal(api.gpsPoint({...v,...change},now),null);
- assert.equal(api.gpsPoint(v,now+60001),null);assert.equal(api.gpsPoint(v,now-1),null);
+ for(const [source,fresh,expire] of [['gps',1,5],['yandex',5,15]]){
+  v.telemetrySource=source;
+  assert.ok(api.gpsFresh(v,api.gpsAge(v,now+fresh*60000)));
+  const grey=api.gpsAge(v,now+fresh*60000+1);
+  assert.ok(grey>fresh&&!api.gpsFresh(v,grey));
+  assert.equal(api.gpsAge(v,now+expire*60000),null);
+ }
+ for(const change of [{position:{lat:91,lon:69}},{telemetrySource:'demo'},{telemetryTs:null},{telemetryTs:'bad'}])assert.equal(api.gpsAge({...v,...change},now),null);
+ assert.equal(api.gpsAge(v,now-1),null);
+});
+test('daily report remains separate from director; revoked session rejects late responses',()=>{
+ const {nodes,env,run}=setup();
+ const ids=Array.from(html.matchAll(/\sid="([^"]+)"/g),m=>m[1]).filter(s=>!s.includes('$'));
+ assert.equal(new Set(ids).size,ids.length);
+ nodes.garageNav.click({target:{closest:()=>({dataset:{act:'report'}})}});
+ assert.equal(nodes.report.hidden,false);assert.equal(nodes.director.hidden,false);
+ nodes.repDate.value=run.day;
+ const json=JSON.stringify({scope:'ALL',branches:[],top:[],low:[],label:'Fixture'});
+ run.reply(json);assert.match(nodes.repBody.innerHTML,/Fixture/);
+ run.fail(Error('AUTH_FAILED'));assert.equal(nodes.report.hidden,true);assert.equal(nodes.report.innerHTML,'');
+ nodes.repBody.innerHTML='';run.reply(json);run.snapshot(JSON.stringify(env));
+ assert.equal(nodes.repBody.innerHTML,'');assert.equal(nodes.list.innerHTML,'');
 });
 test('concept barrier and precipitation respect reduced motion',()=>{
  const api={reduced:true,prevTime:0,opened:true,weather:1,arm:{rotation:{z:0}},people:[],drops:{geometry:{attributes:{position:{array:[0,12,0]}}}}};

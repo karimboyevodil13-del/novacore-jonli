@@ -24,3 +24,15 @@ GitHub Issues — holat va handoff uchun asosiy manba. Quyidagi rol va tartib ta
 - [ ] Mobil/desktop va mavjud funksiyalar sinovdan o‘tgan.
 - [ ] Maxfiylik auditi va xarita/3D litsenziyasi OK.
 - [ ] Review, changelog va direktor tasdig‘i bor.
+
+## Holat — 13.12.2026
+| Issue | Holat |
+|---|---|
+| #1 data contract | ✅ main (#7) |
+| #2 haqiqiy xarita | ✅ main (#9); GPS — keyingi bosqich |
+| #3 3D garajlar | 🟡 konsept main'da (#12, #14); haqiqiy suratlar/chizmalar kutilmoqda |
+| #4 adapter / LIVE CONTROL | ✅ frontend (#11) va jonli sahifa (#13) main'da; backend mock #6 — draft |
+| #5 QA / reliz | ⏳ GitHub Pages, v2.0.0-alpha.1 tegi — direktor tasdig'idan keyin |
+
+## 16.12.2026 — #4 / #5
+#20, #21 va #15: kod birlashtirildi. Keyingi qadamlar: alohida test muhiti, 4 akkaunt, menejerlarga manbani ajratish, yopiq CASES, Google OAuth, brauzer testi va nazoratli deploy. [Yo‘riqnoma](apps-script/live-twin/OPERATIONS.md).
