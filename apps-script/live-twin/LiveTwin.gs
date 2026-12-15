@@ -8,7 +8,7 @@
  *
  * Deploy: Deploy → New deployment → Web app → Execute as: "User accessing the web app",
  *         Who has access: "Anyone with Google account". Foydalanuvchi LIVE CONTROL faylini ko'ra olishi kerak.
- * Ma'lumot: faqat O'QISH. Hech qaysi varaqqa yozmaydi (LIVE_ACCESS yaratishdan tashqari — ltSetup).
+ * Ma'lumot: faqat O'QISH. Yozadi faqat: LIVE_ACCESS (ltSetup) va LIVE_GPS!B1 "sahifa ochiq" belgisi.
  */
 function ltSS_() {
   // ID repoga yozilmaydi: Script Properties → LIVE_CONTROL_ID, yoki faqat shaxsiy loyihadagi LiveTwinConfig.gs
@@ -21,6 +21,8 @@ const LT = {
   ACCESS: 'LIVE_ACCESS',
   GPS: 'LIVE_GPS',          // LIVE CONTROL loyihasidagi GpsSync.gs yozadi
   GPS_MAX_AGE_MIN: 15,      // 15 daqiqadan eski nuqta ko'rsatilmaydi
+  TRACKS: 'LIVE_TRACKS',    // GpsSync.gs yozadi: zakaz olingan joyi + yo'li (yo'l izi, issiqlik xaritasi)
+  REPORT_MAX_DAYS: 62,      // hisobot: oxirgi 2 oygacha
   NAZORAT: 'JONLI NAZORAT',
   CARS: 'AVTOMOBILLAR BAZASI',
   BRANCHES: ['OLMAZOR', 'SALAR', 'SERGILI'],
@@ -236,6 +238,111 @@ function ltParseJournal_(v) {
     });
   }
   return out;
+}
+
+/* ------------------------------------------------------------------ yo'l izi, issiqlik, hisobot ------------------------------------------------------------------ */
+
+/** Ruxsat berilgan mashinalar: canon → {id, filial}. Menejer faqat o'z filialini ko'radi. */
+function ltAllowedCars_(ss, acc) {
+  const v = ss.getSheetByName(LT.CARS).getDataRange().getDisplayValues(), h = v[0];
+  const I = n => h.indexOf(n), id = I('ID'), pl = I('Davlat raqami'), cn = I('Canonical'), fl = I('Filial'), ho = I('Holat');
+  const out = {};
+  v.slice(1).forEach(r => {
+    const f = String(r[fl]).toUpperCase().trim();
+    if (!r[id] || String(r[ho]).toUpperCase() !== 'FAOL' || LT.BRANCHES.indexOf(f) < 0 || (acc.branch && f !== acc.branch)) return;
+    out[ltCanon_(r[cn] || r[pl])] = { id: String(r[id]), filial: f };
+  });
+  return out;
+}
+
+/** LIVE_TRACKS: bugungi (Toshkent) qatorlar. */
+function ltTrackRows_(ss, dayKey) {
+  const sh = ss.getSheetByName(LT.TRACKS);
+  if (!sh || sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 10).getValues().filter(r => String(r[2]) === dayKey);
+}
+
+/** Mashinaning bugungi zakazlari yo'li. Zakaz ID sahifaga berilmaydi. */
+function getCarTrail(vehicleId) {
+  const acc = ltAccess_();
+  if (!acc) throw new Error('AUTH_FAILED');
+  const ss = ltSS_(), cars = ltAllowedCars_(ss, acc);
+  const canon = Object.keys(cars).filter(c => cars[c].id === String(vehicleId))[0];
+  if (!canon) throw new Error('AUTH_FAILED');
+  const dayKey = Utilities.formatDate(new Date(), LT.TZ, 'yyyy-MM-dd');
+  const trips = ltTrackRows_(ss, dayKey).filter(r => r[1] === canon).map(r => {
+    const t0 = r[9] ? Date.parse(r[9] instanceof Date ? r[9].toISOString() : r[9]) : NaN;
+    const pts = String(r[8] || '').split(';').filter(Boolean).map(x => { const a = x.split(','); return [Number(a[0]), Number(a[1]), isFinite(t0) ? t0 + Number(a[2]) * 1000 : null]; })
+      .filter(p => isFinite(p[0]) && isFinite(p[1]) && Math.abs(p[0]) <= 90 && Math.abs(p[1]) <= 180);
+    const ts = x => x ? (x instanceof Date ? x.toISOString() : String(x)) : null;
+    return { booked: ts(r[3]), ended: ts(r[4]), status: String(r[5] || ''), pick: isFinite(r[6]) && r[6] !== '' ? [Number(r[6]), Number(r[7])] : null, pts };
+  }).sort((a, b) => String(a.booked).localeCompare(String(b.booked)));
+  return JSON.stringify({ vehicleId: String(vehicleId), day: dayKey, trips });
+}
+
+/** Bugungi zakazlar olingan joylari: [lat, lon, soat(0-23, Toshkent)]. Faqat ruxsat berilgan filial mashinalari. */
+function getHeat() {
+  const acc = ltAccess_();
+  if (!acc) throw new Error('AUTH_FAILED');
+  const cache = CacheService.getScriptCache(), key = 'lt:heat:' + (acc.branch || 'ALL');
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const ss = ltSS_(), cars = ltAllowedCars_(ss, acc);
+  const dayKey = Utilities.formatDate(new Date(), LT.TZ, 'yyyy-MM-dd');
+  const pts = [];
+  ltTrackRows_(ss, dayKey).forEach(r => {
+    if (!cars[r[1]] || r[6] === '' || r[7] === '') return;
+    const lat = Number(r[6]), lon = Number(r[7]);
+    if (!isFinite(lat) || !isFinite(lon) || Math.abs(lat) > 90 || Math.abs(lon) > 180) return;
+    const b = r[3] instanceof Date ? r[3] : new Date(r[3]);
+    const hr = isNaN(b) ? null : Number(Utilities.formatDate(b, LT.TZ, 'H'));
+    pts.push([Math.round(lat * 1e4) / 1e4, Math.round(lon * 1e4) / 1e4, hr]);
+  });
+  const json = JSON.stringify({ day: dayKey, points: pts });
+  try { cache.put(key, json, 120); } catch (e) { /* katta */ }
+  return json;
+}
+
+/**
+ * Kunlik hisobot (smena jurnallaridan). dateStr: "yyyy-MM-dd"; bo'sh bo'lsa — kecha.
+ * Mazmuni: filial bo'yicha smenalar, ITOGO kassa, gross, zakaz, km, kassa yopilgan/ochiq, TOP-5 haydovchi, soatlik gross.
+ */
+function getDayReport(dateStr) {
+  const acc = ltAccess_();
+  if (!acc) throw new Error('AUTH_FAILED');
+  const now = new Date();
+  let d = /^\d{4}-\d\d-\d\d$/.test(String(dateStr || '')) ? Utilities.parseDate(dateStr + ' 12:00', LT.TZ, 'yyyy-MM-dd HH:mm') : new Date(now.getTime() - 864e5);
+  if (d > now || now - d > LT.REPORT_MAX_DAYS * 864e5) throw new Error('Sana oralig‘i: oxirgi ' + LT.REPORT_MAX_DAYS + ' kun');
+  const cache = CacheService.getScriptCache(), dayKey = Utilities.formatDate(d, LT.TZ, 'yyyy-MM-dd');
+  const key = 'lt:rep:' + (acc.branch || 'ALL') + ':' + dayKey, isToday = dayKey === Utilities.formatDate(now, LT.TZ, 'yyyy-MM-dd');
+  const hit = cache.get(key);
+  if (hit) return hit;
+  const ss = ltSS_(), label = Utilities.formatDate(d, LT.TZ, 'dd.MM.yyyy');
+  const sumKnown = (rows, f) => { const v = rows.map(f).filter(x => x != null); return { v: v.length ? v.reduce((a, b) => a + b, 0) : null, k: v.length, t: rows.length }; };
+  const branches = [], allRows = [];
+  LT.BRANCHES.forEach(b => {
+    if (acc.branch && b !== acc.branch) return;
+    const sh = ss.getSheetByName(b + ' ' + label);
+    if (!sh) { branches.push({ branch: b, found: false }); return; }
+    const rows = ltParseJournal_(sh.getDataRange().getDisplayValues());
+    rows.forEach(r => { r.branch = b; allRows.push(r); });
+    const hourly = {};
+    rows.forEach(r => r.hours.forEach(x => { if (x.v != null) hourly[x.h] = (hourly[x.h] || 0) + x.v; }));
+    branches.push({
+      branch: b, found: true, shifts: rows.length,
+      itogo: sumKnown(rows, r => r.itogo), gross: sumKnown(rows, r => r.gross), orders: sumKnown(rows, r => r.zakaz), km: sumKnown(rows, r => r.km),
+      kassaClosed: rows.filter(r => r.kassa === 'YOPILDI').length,
+      zeroOrders: rows.filter(r => r.zakaz === 0).length,
+      hourly: Object.keys(hourly).sort().map(h => ({ h, v: hourly[h] }))
+    });
+  });
+  const top = allRows.filter(r => r.itogo != null).sort((a, b) => b.itogo - a.itogo).slice(0, 5)
+    .map(r => ({ driver: r.driver || null, branch: r.branch, itogo: r.itogo, orders: r.zakaz, smena: r.smena }));
+  const low = allRows.filter(r => r.itogo != null).sort((a, b) => a.itogo - b.itogo).slice(0, 5)
+    .map(r => ({ driver: r.driver || null, branch: r.branch, itogo: r.itogo, orders: r.zakaz, smena: r.smena }));
+  const json = JSON.stringify({ day: dayKey, label, scope: acc.branch || 'ALL', partial: isToday, branches, top, low });
+  try { cache.put(key, json, isToday ? 120 : 1800); } catch (e) { /* katta */ }
+  return json;
 }
 
 /* ------------------------------------------------------------------ yordamchilar ------------------------------------------------------------------ */
