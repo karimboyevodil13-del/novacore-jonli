@@ -1,0 +1,99 @@
+# NOVACORE LIVE TWIN — Apps Script'ga avtomatik o'rnatish (clasp).
+#
+# - main'ga push (apps-script/live-twin o'zgarsa) → faqat STAGING (sinov nusxasi) yangilanadi.
+# - PRODUCTION faqat qo'lda: Actions → "Deploy LIVE TWIN" → Run workflow → target=production,
+#   va "production" environment'da direktor (required reviewer) tasdiqlaydi — telefondan ham bo'ladi.
+# - Maxfiy qiymatlar faqat environment secrets'da. Fork PR'larga secret berilmaydi, bu workflow
+#   pull_request'da umuman ishlamaydi.
+# - LIVE CONTROL (bound) loyihasi bu yerda o'rnatilmaydi — unda boshqa fayllar bor, clasp push ularni o'chiradi.
+name: Deploy LIVE TWIN
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps-script/live-twin/**'
+      - '.github/workflows/deploy-live-twin.yml'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Qayerga: staging yoki production'
+        required: true
+        default: staging
+        type: choice
+        options: [staging, production]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-live-twin-${{ github.event.inputs.target || 'staging' }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    if: github.repository == 'karimboyevodil13-del/novacore-jonli'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Sintaksis (.gs) va testlar
+        run: |
+          set -e
+          for f in apps-script/live-twin/*.gs; do cp "$f" /tmp/check.js; node --check /tmp/check.js; done
+          for t in apps-script/live-twin/*.test.cjs; do node "$t"; done
+          for t in $(git ls-files '*.test.mjs'); do node --test "$t"; done
+
+  deploy:
+    needs: test
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.target || 'staging' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Secret'lar borligini tekshirish (qiymat chiqarilmaydi)
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.LIVE_TWIN_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.LIVE_TWIN_DEPLOYMENT_ID }}
+          LIVE_CONTROL_ID: ${{ secrets.LIVE_CONTROL_ID }}
+        run: |
+          missing=0
+          for n in CLASPRC_JSON SCRIPT_ID DEPLOYMENT_ID LIVE_CONTROL_ID; do
+            if [ -z "${!n}" ]; then echo "::error::$n secret kiritilmagan"; missing=1; fi
+          done
+          exit $missing
+      - name: Yuklanadigan fayllarni yig'ish
+        env:
+          LIVE_CONTROL_ID: ${{ secrets.LIVE_CONTROL_ID }}
+        run: |
+          set -e
+          mkdir -p dist
+          cp apps-script/live-twin/appsscript.json dist/
+          for f in apps-script/live-twin/*.gs apps-script/live-twin/*.html; do
+            case "$(basename "$f")" in GpsTest.gs) continue;; esac   # LIVE CONTROL uchun, bu loyihaga emas
+            cp "$f" dist/
+          done
+          # Shaxsiy konfiguratsiya repoga yozilmaydi — faqat shu yerda yaratiladi
+          printf "// Avtomatik (GitHub Actions). Repoga yozilmaydi.\nvar LIVE_CONTROL_ID_LOCAL = '%s';\n" "$LIVE_CONTROL_ID" > dist/LiveTwinConfig.gs
+          ls dist
+      - name: clasp o'rnatish
+        run: npm install -g @google/clasp@2.4.2
+      - name: Push va deployment yangilash
+        env:
+          CLASPRC_JSON: ${{ secrets.CLASPRC_JSON }}
+          SCRIPT_ID: ${{ secrets.LIVE_TWIN_SCRIPT_ID }}
+          DEPLOYMENT_ID: ${{ secrets.LIVE_TWIN_DEPLOYMENT_ID }}
+        run: |
+          set -e
+          umask 077
+          printf '%s' "$CLASPRC_JSON" > ~/.clasprc.json
+          printf '{"scriptId":"%s","rootDir":"dist"}' "$SCRIPT_ID" > .clasp.json
+          clasp push -f
+          clasp deploy -i "$DEPLOYMENT_ID" -d "auto ${GITHUB_SHA::7} (${{ github.event.inputs.target || 'staging' }})"
+          rm -f ~/.clasprc.json .clasp.json dist/LiveTwinConfig.gs
+          echo "### O'rnatildi: ${{ github.event.inputs.target || 'staging' }} · ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"
