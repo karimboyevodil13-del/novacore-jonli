@@ -1,0 +1,65 @@
+:root{color-scheme:dark;--bg:#0b111a;--panel:#111b29;--line:#263345;--ink:#e9f1fb;--mut:#a7b6ca;--accent:#4fd1c5;--warn:#ffd197}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;min-height:100dvh;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;font-variant-numeric:tabular-nums;display:grid;grid-template-columns:minmax(0,1fr) 400px}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.stage{position:sticky;top:0;height:100dvh;background:#0e1724}
+.stage iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+/* display:none emas: xarita yashirin turganda o'lchamini yo'qotmasin */
+.stage iframe[hidden]{display:block!important;visibility:hidden}
+.side{border-left:1px solid var(--line);padding:16px 20px 24px;display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:center;gap:10px}
+h1{font-size:24px;line-height:1.1;letter-spacing:-.03em;margin:0}
+h2{font-size:14px;font-weight:600;color:var(--mut);margin:0 0 8px}
+p{margin:0}
+.badge{background:#372717;color:var(--warn);border:1px solid #8a6235;border-radius:5px;font-size:12px;font-weight:600;padding:1px 7px}
+.free{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer;font-size:14px}
+.free input{width:18px;height:18px;accent-color:var(--accent);margin:0}
+.orb{position:relative;align-self:center;width:min(300px,78vw);aspect-ratio:1;padding:0;border:0;border-radius:50%;background:none;-webkit-tap-highlight-color:transparent}
+.orb canvas{position:absolute;inset:0;width:100%;height:100%}
+.core{position:absolute;inset:22%;border-radius:50%;background:var(--panel);border:1px solid #33465a;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;transition:background .2s,border-color .2s}
+.orb:hover .core{border-color:var(--accent)}
+.core svg{width:38px;height:38px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round}
+.core b{font-size:52px;line-height:1;letter-spacing:-.04em}
+.core span{font-size:14px;color:var(--mut)}
+.orb[data-state=listening] .core{background:var(--accent);border-color:var(--accent);color:#06211f}
+.orb[data-state=listening] .core span{color:#06211f}
+.orb[data-state=speaking] .core{border-color:var(--accent)}
+.hint{text-align:center;color:var(--mut);font-size:14px;margin-top:-6px}
+.talk{min-height:72px;text-align:center;text-wrap:balance}
+.you{color:var(--mut)}
+.say{font-size:18px;line-height:1.4}
+.error{border:1px solid #8a6235;background:#241c14;color:var(--warn);border-radius:8px;padding:10px 12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+.card h2{color:var(--ink);font-size:15px}
+.card table{width:100%;border-collapse:collapse;font-size:14px}
+.card th{font-weight:400;color:var(--mut);text-align:right;padding:5px 0;border-top:1px solid var(--line)}
+.card th:first-child{text-align:left}
+.card thead th{border:0}
+.card td{text-align:right;padding:5px 0;border-top:1px solid var(--line)}
+.card i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:8px}
+.card ul{list-style:none;margin:0;padding:0}
+.card li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid var(--line)}
+.card li:first-child{border:0}
+.card li>span{flex:1;overflow-wrap:anywhere}
+.card small{display:block;color:var(--mut);font-size:13px}
+.card h2:not(:first-child){margin-top:14px}
+.del{border:1px solid var(--line);background:none;border-radius:8px;min-height:40px;padding:0 12px;font-size:13px}
+.today{border:0;border-radius:8px;background:var(--accent);color:#06211f;font-weight:600;min-height:46px}
+.try{list-style:none;margin:0;padding:0}
+.try button{width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);padding:0 2px;min-height:44px}
+.try button:hover{color:var(--accent)}
+footer{color:var(--mut);font-size:13px;display:grid;gap:6px}
+@media(max-width:900px){
+  /* Telefonda panel javobdan keyin turadi: "ko'rsat" buyrug'i natijasi darhol ko'rinsin */
+  body{display:flex;flex-direction:column;gap:14px;padding:10px 16px 20px}
+  .side{display:contents}
+  .side>*{order:3}
+  .side>header,.side>.orb,.side>.hint,.side>.talk,.side>.error{order:1}
+  .stage{order:2;position:relative;height:56dvh;min-height:420px;margin:0 -16px;border-block:1px solid var(--line)}
+  .orb{width:min(230px,62vw)}
+  .core b{font-size:40px}
+  .talk{min-height:56px}
+}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
