@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jarvis — Novacore ovozli yordamchisi (demo)</title>
+<link rel="stylesheet" href="jarvis/jarvis.css">
+</head>
+<body>
+<section class="stage" aria-label="Park paneli">
+  <iframe id="map" title="Toshkent xaritasi" src="map.html"></iframe>
+  <iframe id="garage" title="3D garaj" hidden></iframe>
+</section>
+
+<main class="side">
+  <header>
+    <h1>Jarvis</h1>
+    <span class="badge" id="badge">Demo ma'lumot</span>
+    <label class="free"><input type="checkbox" id="free"><span>Doim tinglash</span></label>
+  </header>
+
+  <button class="orb" id="orb" aria-describedby="hint">
+    <canvas id="ring" aria-hidden="true"></canvas>
+    <span class="core"><svg id="mic" viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5.5 11.5a6.5 6.5 0 0 0 13 0M12 18v3"/></svg><b id="figure" hidden></b><span id="state">Gapirish</span></span>
+  </button>
+  <p class="hint" id="hint">Halqani bosing va gapiring</p>
+
+  <div class="talk" aria-live="polite">
+    <p class="you" id="you"></p>
+    <p class="say" id="say"></p>
+  </div>
+  <p class="error" id="error" role="alert" hidden></p>
+
+  <button class="today" id="today" hidden>Bugungi hisobotni eshitish</button>
+  <section id="card" class="card" hidden></section>
+
+  <section id="memo" class="card" hidden></section>
+
+  <section>
+    <h2>Shunday deb ayting</h2>
+    <ul class="try" id="try"></ul>
+  </section>
+
+  <footer>
+    <p>Ovozingizni brauzer o'z xizmati orqali matnga aylantiradi (Chrome'da Google). Eslatma va vazifalar faqat shu brauzerda saqlanadi, eslatma sahifa ochiq turganda ishlaydi.</p>
+    <p id="voicenote" hidden></p>
+  </footer>
+</main>
+<script type="module" src="jarvis/jarvis.mjs"></script>
+</body>
+</html>

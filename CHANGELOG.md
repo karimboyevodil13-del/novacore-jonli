@@ -2,6 +2,10 @@
 
 ## [Unreleased] — V2.0
 
+### Jarvis, 1-bosqich (ko‘rib chiqishda)
+- `web/jarvis.html`: o‘zbekcha ovozli yordamchi. Park savollari, xarita va 3D garajni boshqarish, kunlik hisobot, eslatma va vazifalar. AI va kalit yo‘q, demo ma’lumot.
+- `map-view.js`: ichki `NC.control` (filtr, mashina tanlash).
+
 ### 16.12.2026 — GitHub integratsiyasi
 - #20, #21 (#4): Yandex buyurtma GPS, yo‘l tarixi, issiqlik xaritasi va kunlik hisobot.
 - #15 (#5): operativ xona, rollar, yopiq reyestr adapteri, filial nazorati. GPS vaqt chegaralari, hisobotlar va ruxsatni bekor qilish birlashtirildi. Apps Script deploy va OAuth alohida.

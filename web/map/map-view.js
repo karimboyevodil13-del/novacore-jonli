@@ -69,7 +69,7 @@
   let carCv, carG;
   function visible(v) {
     if (fBr !== "all" && v.branchId !== fBr) return false;
-    if (fSt && v.status !== fSt) return false;
+    if (fSt && (fSt === "line" ? !LINE(v.status) : v.status !== fSt)) return false;
     if (!v.position) return false;
     return LINE(v.status) || map.getZoom() >= 15 || fSt === v.status || SOURCE !== "demo";
   }
@@ -280,6 +280,22 @@
       };
       requestAnimationFrame(loop);
     }
+    // Ichki boshqaruv (web/jarvis.html shu sahifani iframe'da ochadi)
+    NC.control = {
+      get env() { return env; },
+      show({ branchId = "all", status = null } = {}) {
+        fBr = branchId; fSt = status; sel = null; chips(); stats(); renderCard();
+        const b = env.branches.find(x => x.branchId === branchId);
+        if (b) map.setView([b.location.lat, b.location.lon], 13, { animate: !reduce });
+        else map.fitBounds(L.latLngBounds(env.branches.map(x => [x.location.lat, x.location.lon])).pad(.25), { animate: !reduce });
+      },
+      select(vehicleId) {
+        const v = env.vehicles.find(x => x.vehicleId === vehicleId); if (!v) return false;
+        fBr = "all"; fSt = null; sel = { type: "car", id: vehicleId }; chips(); stats(); renderCard();
+        if (v.position) map.setView([v.position.lat, v.position.lon], 15, { animate: !reduce });
+        return true;
+      }
+    };
     NC._debug = { get env() { return env; }, sim, map, get roads() { return roads; }, get client() { return clientState; } };
   }
   start().catch(e => { $("loading").textContent = "Xatolik: " + e.message; console.error(e); });
