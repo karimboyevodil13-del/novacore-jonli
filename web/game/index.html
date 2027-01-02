@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="uz">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#10191d">
+<title>Novacore Karyera — Toshkentda taksi o‘yini</title>
+<meta name="claude:search" content="Brauzerda ishlaydigan 3D taksi va karyera o‘yini, o‘zbek tilida. O‘yinchi Toshkent yo‘llarida mijoz tashiydi, pul yig‘ib mashina oladi, haydovchi yollaydi va filial ochadi. Ochiq shahar, haydash simulyatori, biznes menejeri.">
+<meta name="description" content="Brauzerdagi 3D o‘yin: ijarachi haydovchidan Toshkent park egasigacha.">
+<link rel="stylesheet" href="game.css">
+<script type="importmap">{"imports":{"three":"../vendor/three-0.170.0/three.module.min.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" aria-label="O‘yin sahnasi"></canvas>
+<div id="hud" hidden>
+  <section id="me" aria-label="Haydovchi holati"><b id="money"></b><span id="lvl"></span><i class="bar"><i id="xp"></i></i><span id="when"></span></section>
+  <section id="nav" aria-live="polite" hidden><b id="navDist"></b><span id="navText"></span></section>
+  <section id="mapbox"><canvas id="mini" width="360" height="360" aria-label="Kichik xarita"></canvas><div class="tools"><button data-do="map" title="Xarita (M)">Xarita</button><button data-do="park" title="Park (P)">Park</button><button data-do="menu" title="Menyu (Esc)">Menyu</button></div></section>
+  <section id="job"></section>
+  <section id="dash" aria-label="Asboblar paneli"><div id="speed"><b id="kmh">0</b><small>km/soat</small></div><div id="limit">60</div><div class="gauges"><label>Yoqilg‘i <i class="bar"><i id="fuel"></i></i></label><label>Holati <i class="bar"><i id="cond"></i></i></label></div></section>
+  <button id="act" hidden></button>
+  <div id="touch"><div><button data-key="left" aria-label="Chapga">◀</button><button data-key="right" aria-label="O‘ngga">▶</button></div><div><button data-key="hand" aria-label="Qo‘l tormozi">P</button><button data-key="brake" aria-label="Tormoz va orqaga">Tormoz</button><button data-key="gas" aria-label="Gaz">Gaz</button></div></div>
+</div>
+<div id="toasts" role="status" aria-live="polite"></div>
+<dialog id="dlg"></dialog>
+<div id="boot"><h1>Novacore Karyera</h1><p id="bootMsg">Shahar yuklanmoqda…</p><button id="retry" hidden>Qayta urinish</button></div>
+<noscript>O‘yin uchun JavaScript kerak.</noscript>
+<script src="../map/road-graph.js"></script>
+<script type="module" src="main.mjs"></script>
+<script>setTimeout(()=>{if(document.body.classList.contains("loading")&&!window.__booted){bootMsg.textContent="O‘yin fayllari yuklanmadi. Sahifani veb-server orqali oching va internetni tekshiring.";retry.hidden=false;retry.onclick=()=>location.reload()}},20000)</script>
+</body>
+</html>

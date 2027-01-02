@@ -15,6 +15,7 @@ Novacore taksi parkining raqamli egizagi: Toshkent kartasida 3 filial (Salar, Ol
 | Fayl | Maqsad |
 |---|---|
 | [web/index.html](web/index.html) | 1-versiya: sxematik xarita + 3D hovli, asl HTML sinov bazasi |
+| [web/game/](web/game/index.html) | “Novacore Karyera” — 3D taksi o‘yini: haqiqiy OSM yo‘llari, sintetik binolar va iqtisod (`http://localhost:8000/web/game/`). Test: `node --test web/game/game.test.mjs` |
 | [AGENTS.md](AGENTS.md) | ChatGPT, Claude va boshqa AI uchun umumiy ish tartibi |
 | [CLAUDE.md](CLAUDE.md) | Claude uchun yo‘nalish va handoff |
 | [TASKS.md](TASKS.md) | V2.0 roadmap, topshiriqlar va qabul mezonlari |
